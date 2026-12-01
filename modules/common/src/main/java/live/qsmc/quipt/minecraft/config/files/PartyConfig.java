@@ -5,13 +5,17 @@ import live.qsmc.quipt.core.config.Config;
 import live.qsmc.quipt.core.config.ConfigTemplate;
 import live.qsmc.quipt.core.config.ConfigValue;
 import live.qsmc.quipt.core.config.objects.ConfigMap;
+import live.qsmc.quipt.core.config.objects.ConfigString;
 import live.qsmc.quipt.minecraft.api.MinecraftPlayer;
 import live.qsmc.quipt.minecraft.events.party.Party;
+import net.kyori.adventure.audience.Audience;
+import net.kyori.adventure.identity.Identity;
 import org.json.JSONObject;
 
 import java.io.File;
 import java.lang.reflect.Field;
 import java.util.Optional;
+import java.util.UUID;
 
 @ConfigTemplate(name = "party", ext = ConfigTemplate.Extension.JSON)
 public class PartyConfig extends Config {
@@ -52,9 +56,11 @@ public class PartyConfig extends Config {
         return parties.get(name);
     }
 
-    public Optional<Party> get(MinecraftPlayer player){
+    public Optional<Party> get(Audience player){
+        ConfigString packet = new ConfigString(integration(), player.get(Identity.UUID).orElseThrow().toString(), player.get(Identity.NAME).orElseThrow());
+
         for(Party party : parties.values()){
-            if(party.members.contains(player.uuid().toString())){
+            if(party.members.contains(packet)){
                 return Optional.of(party);
             }
         }

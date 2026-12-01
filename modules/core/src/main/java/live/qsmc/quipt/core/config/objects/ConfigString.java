@@ -21,6 +21,14 @@ public class ConfigString extends ConfigObject {
     }
 
     @Override
+    public boolean equals(Object obj) {
+        if(obj instanceof ConfigString string){
+            return string.value().equals(value()) && string.id().equals(id());
+        }
+        return false;
+    }
+
+    @Override
     public String toString() {
 
         return value();

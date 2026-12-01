@@ -32,59 +32,64 @@ public class QuiptPaper extends QuiptPlugin {
         instance = this;
         MessageUtils.init();
         MessageUtils.register(
-            "cmd.update.usage",
-            text("Usage: /update <group> <plugin> <build> <artifact>"));
+                "cmd.update.usage",
+                text("Usage: /update <group> <plugin> <build> <artifact>"));
 
         MessageUtils.register(
-            "cmd.webhook.usage",
-            text("Usage: /webhook <add|remove> <webhook> <url>"));
+                "cmd.webhook.usage",
+                text("Usage: /webhook <add|remove> <webhook> <url>"));
 
         MessageUtils.register(
-            "cmd.account.usage",
-            text("Usage: /account help"));
+                "cmd.account.usage",
+                text("Usage: /account help"));
 
         MessageUtils.register(
-            "cmd.account.help.usage",
-            text("--------[Set up your Quipt Account]--------", NamedTextColor.GREEN)
-                .appendNewline()
-                .append(text("If you already have an account:", NamedTextColor.WHITE))
-                .appendNewline()
-                .append(text("    - You can run ", NamedTextColor.WHITE))
-                .append(text("/account link <username> <password>", NamedTextColor.GRAY))
-                .append(text(" to link your server to your Quipt account. OR", NamedTextColor.WHITE))
-                .appendNewline()
-                .append(text("    - You can run ", NamedTextColor.WHITE))
-                .append(text("/account token <access_token>", NamedTextColor.GRAY))
-                .append(text(" to limit what permissions this server has access to.", NamedTextColor.WHITE))
-                .appendNewline()
-                .appendNewline()
-                .append(text("If you don't have an account yet:", NamedTextColor.WHITE))
-                .appendNewline()
-                .append(text("    - First run ", NamedTextColor.WHITE))
-                .append(text("/account register <username> <password> <email>", NamedTextColor.GRAY))
-                .appendNewline()
-                .append(text("    - Then check your email for a verification link. You may need to check in your spam folder.", NamedTextColor.WHITE))
-                .appendNewline()
-                .append(text("    - After verifying your email, you can link your account using the command above.", NamedTextColor.WHITE))
-                .appendNewline()
-                .append(text("---------------------------------------", NamedTextColor.GREEN)));
+                "cmd.account.help.usage",
+                text("--------[Set up your Quipt Account]--------", NamedTextColor.GREEN)
+                        .appendNewline()
+                        .append(text("If you already have an account:", NamedTextColor.WHITE))
+                        .appendNewline()
+                        .append(text("    - You can run ", NamedTextColor.WHITE))
+                        .append(text("/account link <username> <password>", NamedTextColor.GRAY))
+                        .append(text(" to link your server to your Quipt account. OR", NamedTextColor.WHITE))
+                        .appendNewline()
+                        .append(text("    - You can run ", NamedTextColor.WHITE))
+                        .append(text("/account token <access_token>", NamedTextColor.GRAY))
+                        .append(text(" to limit what permissions this server has access to.", NamedTextColor.WHITE))
+                        .appendNewline()
+                        .appendNewline()
+                        .append(text("If you don't have an account yet:", NamedTextColor.WHITE))
+                        .appendNewline()
+                        .append(text("    - First run ", NamedTextColor.WHITE))
+                        .append(text("/account register <username> <password> <email>", NamedTextColor.GRAY))
+                        .appendNewline()
+                        .append(text("    - Then check your email for a verification link. You may need to check in your spam folder.", NamedTextColor.WHITE))
+                        .appendNewline()
+                        .append(text("    - After verifying your email, you can link your account using the command above.", NamedTextColor.WHITE))
+                        .appendNewline()
+                        .append(text("---------------------------------------", NamedTextColor.GREEN)));
 
         MessageUtils.register(
-            "cmd.account.register.usage",
-            text("Usage: /account register <username> <password> <email>"));
+                "cmd.account.register.usage",
+                text("Usage: /account register <username> <password> <email>"));
 
 
         MessageUtils.register(
-            "quipt.account.register.success",
-            text("Account registration has started. Please check your email for a verification link."));
+                "quipt.account.register.success",
+                text("Account registration has started. Please check your email for a verification link."));
 
         MessageUtils.register(
-            "quipt.dump.success",
-            "{\"color\":\"dark_green\",\"extra\":[{\"color\":\"green\",\"text\":\" has been uploaded successfully.\"},\"\\n\",{\"color\":\"green\",\"text\":\"Click \"},{\"color\":\"yellow\",\"click_event\":{\"action\":\"open_url\",\"url\":\"[1]\"},\"text\":\"here\"},{\"color\":\"green\",\"text\":\" to download.\"}],\"text\":\"[0]\"}");
+                "quipt.dump.success",
+                "{\"color\":\"dark_green\",\"extra\":[{\"color\":\"green\",\"text\":\" has been uploaded successfully.\"},\"\\n\",{\"color\":\"green\",\"text\":\"Click \"},{\"color\":\"yellow\",\"click_event\":{\"action\":\"open_url\",\"url\":\"[1]\"},\"text\":\"here\"},{\"color\":\"green\",\"text\":\" to download.\"}],\"text\":\"[0]\"}");
 
         MessageUtils.register(
-            "cmd.quipt.usage",
-            text("Usage: /quipt <list|help>"));
+                "cmd.quipt.usage",
+                text("Usage: /quipt <list|help>"));
+
+        MessageUtils.register(
+                "quipt.party.create",
+                text("Party created with ID: [0]")
+        );
 
         MessageUtils.save();
 
