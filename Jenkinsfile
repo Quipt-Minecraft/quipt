@@ -4,7 +4,7 @@ pipeline {
         MODRINTH_TOKEN = credentials('modrinth_token')
     }
     tools {
-        jdk 'Java25'
+        jdk 'java25'
     }
     stages {
         stage('Update') {
