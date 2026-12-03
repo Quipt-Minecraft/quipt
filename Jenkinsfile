@@ -3,6 +3,9 @@ pipeline {
     environment {
         MODRINTH_TOKEN = credentials('modrinth_token')
     }
+    tools {
+        jdk 'Java25'
+    }
     stages {
         stage('Update') {
             steps {
