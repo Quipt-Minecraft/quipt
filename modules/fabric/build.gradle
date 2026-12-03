@@ -75,9 +75,9 @@ test {
     failOnNoDiscoveredTests = false
 }
 
-jar {
-    archiveClassifier = "dev"
-}
+//jar {
+//    archiveClassifier = "dev"
+//}
 //
 //remapJar {
 //    inputFile = jar.archiveFile
