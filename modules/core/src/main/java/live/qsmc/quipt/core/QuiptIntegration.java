@@ -2,13 +2,14 @@ package live.qsmc.quipt.core;
 
 
 import live.qsmc.quipt.core.config.ConfigManager;
+import live.qsmc.quipt.core.data.JsonSerializable;
 import live.qsmc.quipt.core.heartbeat.Heartbeat;
 import live.qsmc.quipt.core.utils.TaskScheduler;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
 
-public abstract class QuiptIntegration {
+public abstract class QuiptIntegration implements JsonSerializable {
 
     /**
      * Logger instance for this integration
@@ -21,7 +22,7 @@ public abstract class QuiptIntegration {
     /**
      * Config manager instance for this integration
      */
-    private ConfigManager configs = null;
+    public ConfigManager configs = null;
     /**
      * Flag to track if shutdown has been initiated
      */
@@ -94,6 +95,10 @@ public abstract class QuiptIntegration {
         return isShuttingDown;
     }
 
+    @Override
+    public String toString() {
+    return name() + " v" + version();
+    }
 
     public class Logger {
 

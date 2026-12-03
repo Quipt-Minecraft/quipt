@@ -1,9 +1,11 @@
 package live.qsmc.quipt.core;
 
-import live.qsmc.quipt.core.charity.el.ExtraLifePlatform;
 import live.qsmc.quipt.core.config.Config;
 import live.qsmc.quipt.core.config.ConfigTemplate;
+import live.qsmc.quipt.core.data.registries.Registry;
 import live.qsmc.quipt.core.events.*;
+import live.qsmc.quipt.core.data.registries.RegistryObject;
+import live.qsmc.quipt.core.utils.TestRegistryObject;
 import live.qsmc.quipt.core.utils.TestUtils;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -26,6 +28,14 @@ public class IntegrationTests {
         QUIPT.enable();
         TEST_INTEGRATION = TestUtils.getTestIntegration();
         QUIPT.enable(TEST_INTEGRATION);
+    }
+
+    @Test
+    public void testRegistries() throws IOException {
+        testFakeConfig();
+        Registry<RegistryObject> registry = QUIPT.registries().register("test", TestRegistryObject::new);
+        registry.create("test");
+        System.out.println(QUIPT.registries().dump().toString(2));
     }
 
     @Test

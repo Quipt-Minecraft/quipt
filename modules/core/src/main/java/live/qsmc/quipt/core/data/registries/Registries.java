@@ -2,11 +2,13 @@ package live.qsmc.quipt.core.data.registries;
 
 import live.qsmc.quipt.core.Quipt;
 import live.qsmc.quipt.core.QuiptIntegration;
+import live.qsmc.quipt.core.data.JsonSerializable;
 import org.json.JSONObject;
 
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 public class Registries {
@@ -20,11 +22,11 @@ public class Registries {
         this.quipt = quipt;
     }
 
-    public <T> Registry<T> register(String key, Supplier<T> defaultSupplier) {
+    public <T> Registry<T> register(String key, Function<String, T> defaultSupplier) {
         if (keys.containsKey(key)) throw new IllegalArgumentException("Key already registered: " + key);
         RegistryKey registryKey = new RegistryKey(key);
         keys.put(key, registryKey);
-        Registry<T> registry = new Registry<>(registryKey);
+        Registry<T> registry = new Registry<>(registryKey, defaultSupplier);
         registries.put(registryKey, registry);
         quipt.logger().log("Registries", "Registered new registry: " + key);
         return registry;
@@ -77,7 +79,7 @@ public class Registries {
             Registry<?> registry = registries.get(key);
             JSONObject json = new JSONObject();
             registry.forEach((s, instance) -> {
-                json.put(s, instance.toString());
+                json.put(s, instance instanceof JsonSerializable serial ? serial.json() : instance.toString());
             });
             root.put(skey, json);
         }

@@ -54,7 +54,7 @@ public class QuiptCommand<S, P> extends CommonCommand<S, P> {
     @SuppressWarnings("unchecked")
     public QuiptCommand(Command<S, P> command, MinecraftIntegration<?,?,?,?,?> integration) {
         super(command, integration);
-        SUB_COMMANDS = Quipt.INSTANCE.registries().register(String.valueOf(integration.identifier("quipt_sub_commands")), () -> null);
+        SUB_COMMANDS = Quipt.INSTANCE.registries().register(String.valueOf(integration.identifier("quipt_sub_commands")), (a) -> null);
         register("list", ListSubCommand.class);
         register("help", HelpSubCommand.class);
         register("dump", DumpSubCommand.class);

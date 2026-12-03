@@ -28,7 +28,7 @@ import java.util.*;
 /**
  * Manages config files
  */
-public class ConfigManager {
+public class ConfigManager implements JsonSerializable {
 
     private final QuiptIntegration integration;
 
@@ -314,5 +314,17 @@ public class ConfigManager {
      */
     public List<String> all() {
         return new ArrayList<>(configs.keySet());
+    }
+
+    @Override
+    public JSONObject json() {
+        JSONObject root = new JSONObject();
+        for (Map.Entry<String, Config> entry : configs.entrySet()) {
+            root.put(entry.getKey(), entry.getValue().json());
+        }
+        for (Map.Entry<String, ConfigObject.Factory<?>> entry : factories.entrySet()) {
+            root.put(entry.getKey() + " (" + entry.getKey().getClass().getPackageName() + ")", entry.getValue().getClassName());
+        }
+        return root;
     }
 }

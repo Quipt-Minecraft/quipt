@@ -33,7 +33,7 @@ public class Quipt extends QuiptIntegration {
 
     public Quipt(){
         registries();
-        this.integrationRegistry = registries().register("integrations", () -> null);
+        this.integrationRegistry = registries().register("integrations", (a) -> null);
         this.integrationRegistry.register("core", this);
         enable();
     }

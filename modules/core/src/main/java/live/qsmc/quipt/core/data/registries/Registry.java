@@ -4,6 +4,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.*;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 
 /**
  * A generic registry for managing objects of type T.
@@ -23,12 +24,15 @@ public class Registry<T> {
      */
     private final RegistryKey key;
 
+
+    private final Function<String, T> defaultSupplier;
+
     /**
      * Constructs a new Registry for the specified type.
      */
-    public Registry(RegistryKey key) {
+    public Registry(RegistryKey key, Function<String, T> defaultSupplier) {
         this.key = key;
-//        this.type = type;
+        this.defaultSupplier = defaultSupplier;
     }
 
     public RegistryKey key() {
@@ -137,5 +141,24 @@ public class Registry<T> {
 
     public Set<String> keys() {
         return registry.keySet();
+    }
+
+    public void create(String id) {
+        registry.put(id, defaultSupplier.apply(id));
+    }
+
+    public class RegistryFunction implements Function<String, T> {
+        T t;
+
+        public void set(String id, T t) {
+            this.t = t;
+            apply(id);
+        }
+
+        @Override
+        public T apply(String s) {
+            registry.put(s, t);
+            return t;
+        }
     }
 }

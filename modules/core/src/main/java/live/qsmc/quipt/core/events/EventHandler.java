@@ -13,7 +13,7 @@ public class EventHandler {
     }
 
     public EventHandler(QuiptIntegration integration, String key) {
-        listeners = Quipt.INSTANCE.registries().register(integration.name() + ":" + key + ":listeners", () -> null);
+        listeners = Quipt.INSTANCE.registries().register(integration.name() + ":" + key + ":listeners", (a) -> null);
     }
 
     public void register(EventListener<?,?> listener) {

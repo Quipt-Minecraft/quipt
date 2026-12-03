@@ -15,7 +15,7 @@ public class CharityManager {
     private final Registry<CharityInitializer> platforms;
 
     public CharityManager() {
-        platforms = Quipt.INSTANCE.registries().register("charity_platforms", () -> null);
+        platforms = Quipt.INSTANCE.registries().register("charity_platforms", (a) -> null);
         platforms.register("tiltify", TiltifyPlatform::new);
         platforms.register("extralife", ExtraLifePlatform::new);
     }

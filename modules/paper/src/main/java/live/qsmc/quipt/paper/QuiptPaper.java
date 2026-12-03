@@ -101,6 +101,8 @@ public class QuiptPaper extends QuiptPlugin {
         }
 
         integration().logger().log("Paper", "QuiptPaper for Paper enabled!");
+
+        System.out.println(Quipt.INSTANCE.registries().dump().toString(2));
     }
 
     @Override

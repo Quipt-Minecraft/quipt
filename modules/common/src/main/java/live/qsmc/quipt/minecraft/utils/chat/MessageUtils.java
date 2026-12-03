@@ -24,7 +24,7 @@ public class MessageUtils {
     public static void init() {
         Quipt.INSTANCE.logger().log("Messages", "Initializing Messages...");
         config = Quipt.INSTANCE.configs().register(MessagesConfig.class);
-        placeholders = Quipt.INSTANCE.registries().register("placeholders", () -> null);
+        placeholders = Quipt.INSTANCE.registries().register("placeholders", null);
         createDefaultMessages();
         config.save();
 

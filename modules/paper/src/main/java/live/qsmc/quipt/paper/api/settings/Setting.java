@@ -15,7 +15,7 @@ public class Setting extends ConfigObject {
         this.value = defaultValue;
         Registry<ConfigObject> registry;
         if(Quipt.INSTANCE.registries().key("settings") == null) {
-            registry = Quipt.INSTANCE.registries().register("settings", () -> null);
+            registry = Quipt.INSTANCE.registries().register("settings", (a) -> null);
         } else registry = Quipt.INSTANCE.registries().get(Quipt.INSTANCE.registries().key("settings"), ConfigObject.class);
         if(registry.get(id).isPresent()) throw new IllegalArgumentException("Setting ID already exists");
         registry.register(id, defaultValue);

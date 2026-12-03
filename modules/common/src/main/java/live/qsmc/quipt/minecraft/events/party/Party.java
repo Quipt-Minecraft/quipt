@@ -51,6 +51,7 @@ public class Party extends ConfigObject {
 
     public void leave(Audience player) {
         ConfigString packet = new ConfigString(integration(), player.get(Identity.UUID).orElseThrow().toString(), player.get(Identity.NAME).orElseThrow());
+
         members.remove(packet);
         integration().parties().save();
         player.sendMessage(MessageUtils.get("lastlife.party.leave", this.id));
