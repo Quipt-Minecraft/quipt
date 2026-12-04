@@ -28,7 +28,7 @@ import java.util.Set;
 public class AssemblerPlanner {
 
     private static final Logger log = LoggerFactory.getLogger(AssemblerPlanner.class);
-    private static final int MAX_PIECES = 256;
+    private static final int MAX_PIECES = 1000;
 
     private final Map<String, ParsedRoom> rooms;
     private final Map<String, Pool> pools;
