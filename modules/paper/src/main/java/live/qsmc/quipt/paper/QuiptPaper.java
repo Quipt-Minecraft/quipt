@@ -8,6 +8,7 @@ import live.qsmc.quipt.minecraft.config.files.ResourceConfig;
 import live.qsmc.quipt.minecraft.server.ResourcePackHandler;
 import live.qsmc.quipt.minecraft.utils.chat.MessageUtils;
 import live.qsmc.quipt.paper.api.players.PaperPlayers;
+import live.qsmc.quipt.paper.assembler.AssemblerService;
 import live.qsmc.quipt.paper.commands.PaperCommandExecutor;
 import live.qsmc.quipt.paper.commands.executors.*;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -20,6 +21,8 @@ public class QuiptPaper extends QuiptPlugin {
     private ResourcePackHandler packHandler = null;
 
     private static QuiptPaper instance = null;
+
+    private AssemblerService assemblerService;
 
     @Nullable
     public static QuiptPaper instance() {
@@ -110,6 +113,10 @@ public class QuiptPaper extends QuiptPlugin {
         new PaperCommandExecutor.Builder(new PaperCommonCommandExecutor<>(this, QuiptCommand.class, "quipt")).register();
         new PaperCommandExecutor.Builder(new PaperCommonCommandExecutor<>(this, WebhookCommand.class, "webhook")).register();
         new PaperCommandExecutor.Builder(new PartyCommand(this)).register();
+        assemblerService = new AssemblerService(this);
+        if (assemblerService != null) {
+            new PaperCommandExecutor.Builder(new AssemblerCommand(this, assemblerService)).register();
+        }
     }
 
     @Override

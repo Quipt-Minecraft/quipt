@@ -1,9 +1,11 @@
 package live.qsmc.quipt.minecraft.commands.executors;
 
+import com.google.gson.JsonObject;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import live.qsmc.quipt.core.Quipt;
 import live.qsmc.quipt.core.QuiptIntegration;
+import live.qsmc.quipt.core.config.Config;
 import live.qsmc.quipt.core.config.files.QuiptConfig;
 import live.qsmc.quipt.core.data.JsonSerializable;
 import live.qsmc.quipt.core.data.annotations.Nullable;
@@ -31,7 +33,9 @@ import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -286,8 +290,6 @@ public class QuiptCommand<S, P> extends CommonCommand<S, P> {
                 .then(builder.literal("registries")
                     .executes(context -> {
                         QuiptConfig config = Quipt.INSTANCE.configs().config(QuiptConfig.class);
-                        if (config.access_token == null || config.access_token.isBlank())
-                            return command().logError(context, "Registry dump requires an access token to be registered in the base Quipt config.");
                         JSONObject dumpRoot = new JSONObject();
                         for (RegistryKey registryKey : Quipt.INSTANCE.registries().keys()) {
                             Registry<?> registry = Quipt.INSTANCE.registries().get(registryKey);
@@ -307,8 +309,7 @@ public class QuiptCommand<S, P> extends CommonCommand<S, P> {
 
                             dumpRoot.put(registryKey.key(), dumpRegistry);
                         }
-                        command().sendMessage(context.getSource(), uploadData(dumpRoot, Type.REGISTRIES, config));
-                        return 1;
+                        return dump(context.getSource(), dumpRoot, Type.REGISTRIES, config);
                     }))
                 .then(builder.literal("config")
                     .executes(context -> {
@@ -323,14 +324,15 @@ public class QuiptCommand<S, P> extends CommonCommand<S, P> {
                             }
                             data.put(integration.name(), integrationData);
                         }
-
-                        command().sendMessage(context.getSource(), uploadData(data, Type.CONFIG, config));
-                        return 1;
+                        return dump(context.getSource(), data, Type.CONFIG, config);
                     })));
     }
 
 
     private Component uploadData(JSONObject data, Type type, QuiptConfig config) {
+        if (config.access_token == null || config.access_token.isBlank())
+            return text("Registry dump requires an access token to be registered in the base Quipt config.", NamedTextColor.RED);
+
         String path = "/dump/" + type + "/";
         File file = new File(type + "_dump-" + System.currentTimeMillis() + ".json");
         try {
@@ -361,6 +363,17 @@ public class QuiptCommand<S, P> extends CommonCommand<S, P> {
     private String extractBaseName(String filename) {
         String name = filename.endsWith(".jar") ? filename.substring(0, filename.length() - 4) : filename;
         return name.replaceAll("-\\d.*$", "");
+    }
+
+    public int dump(S sender, JSONObject dumpRoot, Type type, QuiptConfig config) {
+        try {
+            Files.writeString(Path.of("dump-" + type.name() + ".json"), dumpRoot.toString(2));
+            command().sendMessage(sender, MessageUtils.get("quipt.dump.file.success"));
+        } catch (IOException e) {
+            command().sendMessage(sender, MessageUtils.get("quipt.dump.file.failure"));
+        }
+        command().sendMessage(sender, uploadData(dumpRoot, type, config));
+        return 1;
     }
 
     public record VersionData(String artifact, String downloadUrl) {

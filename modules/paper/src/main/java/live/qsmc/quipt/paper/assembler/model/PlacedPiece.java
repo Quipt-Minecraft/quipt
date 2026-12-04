@@ -16,23 +16,48 @@ public record PlacedPiece(String roomKey, int worldX, int worldY, int worldZ, St
      * Get the world location for placing this piece.
      */
     public Location getLocation(World world, Location origin) {
+        int[] placementOffset = placementOffset();
         return new Location(
                 world,
-                origin.getX() + worldX,
+                origin.getX() + worldX + placementOffset[0],
                 origin.getY() + worldY,
-                origin.getZ() + worldZ
+                origin.getZ() + worldZ + placementOffset[1]
         );
+    }
+
+    private int[] placementOffset() {
+        int x = 0;
+        int z = 0;
+        if (mirror == Mirror.LEFT_RIGHT) {
+            z = length - 1;
+        } else if (mirror == Mirror.FRONT_BACK) {
+            x = width - 1;
+        }
+
+        return switch (rotation) {
+            case NONE -> new int[]{x, z};
+            case CLOCKWISE_90 -> new int[]{length - 1 - z, x};
+            case CLOCKWISE_180 -> new int[]{width - 1 - x, length - 1 - z};
+            case COUNTERCLOCKWISE_90 -> new int[]{z, width - 1 - x};
+        };
+    }
+
+    public int rotatedWidth() {
+        return rotation == StructureRotation.CLOCKWISE_90 || rotation == StructureRotation.COUNTERCLOCKWISE_90
+                ? length : width;
+    }
+
+    public int rotatedLength() {
+        return rotation == StructureRotation.CLOCKWISE_90 || rotation == StructureRotation.COUNTERCLOCKWISE_90
+                ? width : length;
     }
 
     /**
      * Check if this piece's AABB overlaps with another piece.
      */
     public boolean overlaps(PlacedPiece other) {
-        int dx = other.worldX - worldX;
-        int dy = other.worldY - worldY;
-        int dz = other.worldZ - worldZ;
-        return !(Math.abs(dx) >= Math.max(width, other.width) ||
-                Math.abs(dy) >= Math.max(height, other.height) ||
-                Math.abs(dz) >= Math.max(length, other.length));
+        return worldX < other.worldX + other.rotatedWidth() && worldX + rotatedWidth() > other.worldX
+                && worldY < other.worldY + other.height && worldY + height > other.worldY
+                && worldZ < other.worldZ + other.rotatedLength() && worldZ + rotatedLength() > other.worldZ;
     }
 }

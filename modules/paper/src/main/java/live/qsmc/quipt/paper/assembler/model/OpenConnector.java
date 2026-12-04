@@ -7,8 +7,8 @@ import org.bukkit.block.BlockFace;
  * Represents an open jigsaw connector in the world during planning.
  * Tracks world position, facing, target name, and depth.
  */
-public record OpenConnector(int worldX, int worldY, int worldZ, BlockFace facing, String targetName, int depth,
-                            String pool) {
+public record OpenConnector(int worldX, int worldY, int worldZ, BlockFace facing, BlockFace top,
+                            String targetName, int depth, String pool, String joint) {
 
     /**
      * Get the world location where a new room should be placed.

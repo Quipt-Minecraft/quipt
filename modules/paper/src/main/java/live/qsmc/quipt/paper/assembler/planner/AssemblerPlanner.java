@@ -1,365 +1,305 @@
 package live.qsmc.quipt.paper.assembler.planner;
 
-
-import live.qsmc.quipt.paper.assembler.definition.*;
-import live.qsmc.quipt.paper.assembler.model.*;
+import live.qsmc.quipt.paper.assembler.definition.AssemblerDefinition;
+import live.qsmc.quipt.paper.assembler.definition.Pool;
+import live.qsmc.quipt.paper.assembler.model.AssemblyResult;
+import live.qsmc.quipt.paper.assembler.model.JigsawConnector;
+import live.qsmc.quipt.paper.assembler.model.OpenConnector;
+import live.qsmc.quipt.paper.assembler.model.ParsedRoom;
+import live.qsmc.quipt.paper.assembler.model.PlacedPiece;
 import org.bukkit.block.BlockFace;
-import org.bukkit.block.structure.*;
+import org.bukkit.block.structure.Mirror;
+import org.bukkit.block.structure.StructureRotation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+import java.util.Queue;
+import java.util.Random;
+import java.util.Set;
 
 /**
- * Core planning algorithm for the assembler.
- * Plans the full layout in memory before placing anything.
+ * Plans a jigsaw assembly from template-pool JSON and structure connector metadata.
  */
 public class AssemblerPlanner {
 
     private static final Logger log = LoggerFactory.getLogger(AssemblerPlanner.class);
+    private static final int MAX_PIECES = 256;
 
-    private final Map<String, ParsedRoom> roomCache;
+    private final Map<String, ParsedRoom> rooms;
+    private final Map<String, Pool> pools;
     private final Random random;
     private final long seed;
 
-    public AssemblerPlanner(Map<String, ParsedRoom> roomCache, long seed) {
-        this.roomCache = roomCache;
+    public AssemblerPlanner(Map<String, ParsedRoom> rooms, Map<String, Pool> pools, long seed) {
+        this.rooms = rooms;
+        this.pools = pools;
         this.seed = seed;
         this.random = new Random(seed);
     }
 
-    /**
-     * Plan an assembly from the given definition.
-     *
-     * @param definition the assembler definition
-     * @return the assembly result, or null if planning failed
-     */
-    public AssemblyResult plan(AssemblerDefinition definition) {
-        // Check if start room exists
-        ParsedRoom startRoom = roomCache.get(definition.startRoom());
-        if (startRoom == null) {
-            log.error("Start room not found: {}", definition.startRoom());
-            return null;
+    public AssemblyResult plan(AssemblerDefinition definition, int budget) {
+        if (budget < 0) {
+            throw new IllegalArgumentException("Budget cannot be negative");
         }
 
-        // Check if start room fits in budget
-        RoomEntry startEntry = definition.getRoomEntry(definition.startRoom());
-        int startCost = startEntry != null ? startEntry.cost() : 0;
-        if (startCost > definition.budget()) {
-            log.error("Start room cost ({}) exceeds budget ({})", startCost, definition.budget());
-            return null;
-        }
+        List<Candidate> starts = getCandidates(definition, definition.templatePool(), definition.startPiece(), budget,
+                new HashSet<>());
+        shuffleByWeight(starts);
 
-        int budget = definition.budget();
-        int maxDepth = definition.maxDepth();
-        int maxPieces = definition.maxPieces();
-        int cheapestTerminator = definition.getCheapestTerminatorCost();
-
-        // Place start room at origin
-        List<PlacedPiece> pieces = new ArrayList<>();
-        PlacedPiece startPiece = new PlacedPiece(
-                definition.startRoom(), 0, 0, 0,
-                StructureRotation.NONE, Mirror.NONE,
-                startCost, startRoom.width(), startRoom.height(), startRoom.length()
-        );
-        pieces.add(startPiece);
-
-        int spent = startCost;
-        int pieceCount = 1;
-
-        // Build initial open connectors from start room
-        Queue<OpenConnector> openConnectors = new LinkedList<>();
-        for (JigsawConnector connector : startRoom.connectors()) {
-            if (!connector.finalState()) {
-                openConnectors.add(new OpenConnector(
-                        connector.x(), connector.y(), connector.z(),
-                        connector.facing(),
-                        connector.target(),
-                        1, // depth starts at 1 (start room is depth 0)
-                        connector.pool()
-                ));
-            }
-        }
-
-        // Process open connectors
-        while (!openConnectors.isEmpty() && pieceCount < maxPieces) {
-            OpenConnector connector = openConnectors.poll();
-
-            // Check depth limit
-            boolean atMaxDepth = connector.depth() >= maxDepth;
-
-            // Build candidate list
-            List<String> candidates = buildCandidates(connector, definition, atMaxDepth);
-
-            // Shuffle by weight
-            shuffleByWeight(candidates, definition);
-
-            boolean placed = false;
-
-            for (String candidateKey : candidates) {
-                ParsedRoom candidateRoom = roomCache.get(candidateKey);
-                if (candidateRoom == null) {
-                    continue;
-                }
-
-                RoomEntry candidateEntry = definition.getRoomEntry(candidateKey);
-                if (candidateEntry == null) {
-                    continue;
-                }
-
-                int candidateCost = candidateEntry.cost();
-
-                // Try to find a valid position and rotation
-                PlacementAttempt attempt = findPlacement(
-                        connector, candidateRoom, candidateEntry, pieces, spent, budget,
-                        openConnectors.size(), cheapestTerminator, atMaxDepth
-                );
-
-                if (attempt != null) {
-                    pieces.add(attempt.piece);
-                    spent += attempt.cost;
-                    pieceCount++;
-
-                    // Add new open connectors from placed piece
-                    for (JigsawConnector newConnector : candidateRoom.connectors()) {
-                        if (!newConnector.finalState()) {
-                            int newDepth = connector.depth() + 1;
-                            if (newDepth <= maxDepth) {
-                                int wx = attempt.piece.worldX() + newConnector.x();
-                                int wy = attempt.piece.worldY() + newConnector.y();
-                                int wz = attempt.piece.worldZ() + newConnector.z();
-                                openConnectors.add(new OpenConnector(
-                                        wx, wy, wz,
-                                        newConnector.facing(),
-                                        newConnector.target(),
-                                        newDepth,
-                                        newConnector.pool()
-                                ));
-                            }
-                        }
-                    }
-
-                    placed = true;
-                    break;
-                }
-            }
-
-            // If no candidate fit, try terminator
-            if (!placed) {
-                PlacementAttempt terminatorAttempt = findTerminatorPlacement(
-                        connector, definition, pieces, spent, budget
-                );
-                if (terminatorAttempt != null) {
-                    pieces.add(terminatorAttempt.piece);
-                    spent += terminatorAttempt.cost;
-                    pieceCount++;
-                } else {
-                    // Can't place a terminator — abort
-                    log.warn("Cannot place terminator for connector at ({},{},{}) — aborting generation",
-                            connector.worldX(), connector.worldY(), connector.worldZ());
-                    return null;
-                }
-            }
-        }
-
-        // Assert budget invariant
-        assert spent <= budget : "Budget invariant violated: spent " + spent + " > budget " + budget;
-
-        log.info("Planned assembly: {} pieces, cost {}/{}", pieceCount, spent, budget);
-        return new AssemblyResult(pieces, spent, seed);
-    }
-
-    /**
-     * Build a list of candidate room keys for a connector.
-     */
-    private List<String> buildCandidates(OpenConnector connector, AssemblerDefinition definition,
-                                          boolean atMaxDepth) {
-        List<String> candidates = new ArrayList<>();
-
-        if (atMaxDepth) {
-            // Only allow terminators at max depth
-            return definition.getTerminatorRoomKeys();
-        }
-
-        // Find rooms that have a jigsaw connector matching this connector's target name
-        for (Map.Entry<String, RoomEntry> entry : definition.rooms().entrySet()) {
-            String roomKey = entry.getKey();
-            ParsedRoom room = roomCache.get(roomKey);
-            if (room == null) {
+        for (Candidate start : starts) {
+            JigsawConnector startConnector = findConnector(start.room(), definition.startPiece());
+            if (startConnector == null) {
                 continue;
             }
 
-            // Check if this room has a connector whose name matches the connector's target
-            for (JigsawConnector roomConnector : room.connectors()) {
-                if (connector.targetName().equals(roomConnector.name())) {
-                    candidates.add(roomKey);
+            int spent = start.cost();
+            List<PlacedPiece> pieces = new ArrayList<>();
+            PlacedPiece startPiece = new PlacedPiece(
+                    start.room().structureKey(), -startConnector.x(), -startConnector.y(), -startConnector.z(),
+                    StructureRotation.NONE, Mirror.NONE, start.cost(),
+                    start.room().width(), start.room().height(), start.room().length()
+            );
+            pieces.add(startPiece);
+
+            Queue<OpenConnector> openConnectors = new LinkedList<>();
+            addOpenConnectors(openConnectors, start.room(), startPiece, startConnector, 1);
+
+            while (!openConnectors.isEmpty() && pieces.size() < MAX_PIECES) {
+                OpenConnector connector = openConnectors.poll();
+                ArrayList<Candidate> candidates = getCandidates(
+                        definition, connector.pool(), connector.targetName(), budget - spent, new HashSet<>());
+                shuffleByWeight(candidates);
+
+                for (Candidate candidate : candidates) {
+                    Placement placement = findPlacement(connector, candidate.room(), pieces);
+                    if (placement == null) {
+                        continue;
+                    }
+
+                    PlacedPiece piece = new PlacedPiece(
+                            candidate.room().structureKey(), placement.x(), placement.y(), placement.z(),
+                            placement.rotation(), placement.mirror(), candidate.cost(),
+                            candidate.room().width(), candidate.room().height(), candidate.room().length()
+                    );
+                    pieces.add(piece);
+                    spent += candidate.cost();
+                    addOpenConnectors(openConnectors, candidate.room(), piece, placement.connector(), connector.depth() + 1);
                     break;
                 }
             }
-        }
 
-        return candidates;
-    }
-
-    /**
-     * Shuffle candidates by weight using the seeded random.
-     */
-    private void shuffleByWeight(List<String> candidates, AssemblerDefinition definition) {
-        // Build weighted list
-        List<String> weighted = new ArrayList<>();
-        for (String key : candidates) {
-            RoomEntry entry = definition.getRoomEntry(key);
-            int weight = entry != null ? entry.weight() : 1;
-            for (int i = 0; i < weight; i++) {
-                weighted.add(key);
+            if (spent <= budget) {
+                log.info("Planned assembly: {} pieces, cost {}/{}", pieces.size(), spent, budget);
+                return new AssemblyResult(pieces, spent, seed);
             }
         }
 
-        // Shuffle and deduplicate
-        Collections.shuffle(weighted, random);
-        List<String> shuffled = new ArrayList<>(new LinkedHashSet<>(weighted));
-        candidates.clear();
-        candidates.addAll(shuffled);
-    }
-
-    /**
-     * Try to find a valid placement for a candidate room.
-     */
-    private PlacementAttempt findPlacement(OpenConnector connector, ParsedRoom room,
-                                            RoomEntry entry, List<PlacedPiece> pieces,
-                                            int spent, int budget, int openConnectorCount,
-                                            int cheapestTerminator, boolean atMaxDepth) {
-        int cost = entry.cost();
-
-        // Budget check: spent + cost + (remaining open connectors) * cheapest terminator <= budget
-        // After placing this room, we'll have: openConnectorCount - 1 (this connector) + new connectors
-        // For a conservative check, assume at least 0 new connectors
-        int remainingOpen = Math.max(0, openConnectorCount - 1);
-        if (spent + cost + remainingOpen * cheapestTerminator > budget) {
-            return null;
-        }
-
-        // Try different rotations and mirrors
-        StructureRotation[] rotations = StructureRotation.values();
-        Mirror[] mirrors = Mirror.values();
-
-        for (StructureRotation rotation : rotations) {
-            for (Mirror mirror : mirrors) {
-                // Calculate placement position
-                int dx = 0, dy = 0, dz = 0;
-                BlockFace facing = connector.facing();
-                if (facing == BlockFace.EAST) dx = 1;
-                else if (facing == BlockFace.WEST) dx = -1;
-                else if (facing == BlockFace.DOWN) dy = -1;
-                else if (facing == BlockFace.UP) dy = 1;
-                else if (facing == BlockFace.SOUTH) dz = 1;
-                else if (facing == BlockFace.NORTH) dz = -1;
-
-                int wx = connector.worldX() + dx;
-                int wy = connector.worldY() + dy;
-                int wz = connector.worldZ() + dz;
-
-                // Check collision
-                if (!hasCollision(wx, wy, wz, room.width(), room.height(), room.length(), pieces)) {
-                    PlacedPiece piece = new PlacedPiece(
-                            room.structureKey(), wx, wy, wz,
-                            rotation, mirror, cost,
-                            room.width(), room.height(), room.length()
-                    );
-                    return new PlacementAttempt(piece, cost);
-                }
-            }
-        }
-
+        log.warn("No start piece from pool {} matched {} within budget {}",
+                definition.templatePool(), definition.startPiece(), budget);
         return null;
     }
 
-    /**
-     * Find a terminator placement for a connector.
-     */
-    private PlacementAttempt findTerminatorPlacement(OpenConnector connector, AssemblerDefinition definition,
-                                                      List<PlacedPiece> pieces, int spent, int budget) {
-        List<String> terminators = definition.getTerminatorRoomKeys();
-        if (terminators.isEmpty()) {
-            return null;
+    private ArrayList<Candidate> getCandidates(AssemblerDefinition definition, String poolId, String targetName,
+                                          int remainingBudget, Set<String> visitedPools) {
+        if (remainingBudget < 0 || !visitedPools.add(poolId)) {
+            return new ArrayList<>();
         }
 
-        // Find cheapest terminator that fits
-        PlacementAttempt best = null;
-        for (String terminatorKey : terminators) {
-            ParsedRoom room = roomCache.get(terminatorKey);
-            if (room == null) {
+        Pool pool = pools.get(poolId);
+        if (pool == null) {
+            log.warn("Template pool not found: {}", poolId);
+            return new ArrayList<>();
+        }
+
+        ArrayList<Candidate> candidates = new ArrayList<>();
+        for (Pool.Element element : pool.elements()) {
+            Integer cost = definition.getRoomCost(element.roomKey());
+            ParsedRoom room = rooms.get(element.roomKey());
+            if (cost == null || room == null || cost > remainingBudget) {
+                continue;
+            }
+            if (findConnector(room, targetName) != null) {
+                candidates.add(new Candidate(room, cost, element.weight()));
+            }
+        }
+
+        if (!candidates.isEmpty() || pool.fallback() == null || pool.fallback().equals("minecraft:empty")) {
+            return candidates;
+        }
+        return getCandidates(definition, pool.fallback(), targetName, remainingBudget, visitedPools);
+    }
+
+    private void shuffleByWeight(List<Candidate> candidates) {
+        List<Candidate> weightedOrder = new ArrayList<>(candidates.size());
+        while (!candidates.isEmpty()) {
+            long totalWeight = candidates.stream().mapToLong(Candidate::weight).sum();
+            long selectedWeight = random.nextLong(totalWeight);
+            int selectedIndex = 0;
+            for (; selectedIndex < candidates.size(); selectedIndex++) {
+                selectedWeight -= candidates.get(selectedIndex).weight();
+                if (selectedWeight < 0) {
+                    break;
+                }
+            }
+            weightedOrder.add(candidates.remove(selectedIndex));
+        }
+        candidates.addAll(weightedOrder);
+    }
+
+    private JigsawConnector findConnector(ParsedRoom room, String name) {
+        return room.connectors().stream()
+                .filter(connector -> connector.name().equals(name))
+                .findFirst()
+                .orElse(null);
+    }
+
+    private void addOpenConnectors(Queue<OpenConnector> openConnectors, ParsedRoom room, PlacedPiece piece,
+                                  JigsawConnector usedConnector, int depth) {
+        for (JigsawConnector connector : room.connectors()) {
+            if (connector == usedConnector || connector.finalState()) {
+                continue;
+            }
+            int[] position = transformPosition(connector.x(), connector.y(), connector.z(), room,
+                    piece.rotation(), piece.mirror());
+            BlockFace facing = transformFace(connector.facing(), piece.rotation(), piece.mirror());
+            BlockFace top = transformFace(connector.top(), piece.rotation(), piece.mirror());
+            openConnectors.add(new OpenConnector(
+                    piece.worldX() + position[0], piece.worldY() + position[1],
+                    piece.worldZ() + position[2], facing, top, connector.target(), depth, connector.pool(),
+                    connector.joint()
+            ));
+        }
+    }
+
+    private Placement findPlacement(OpenConnector open, ParsedRoom room, List<PlacedPiece> pieces) {
+        for (JigsawConnector connector : room.connectors()) {
+            if (!connector.name().equals(open.targetName())) {
                 continue;
             }
 
-            RoomEntry entry = definition.getRoomEntry(terminatorKey);
-            if (entry == null) {
-                continue;
-            }
+            for (StructureRotation rotation : StructureRotation.values()) {
+                Mirror mirror = Mirror.NONE;
+                BlockFace facing = transformFace(connector.facing(), rotation, mirror);
+                if (facing != open.facing().getOppositeFace()) {
+                    continue;
+                }
+                if ("aligned".equals(open.joint()) && Math.abs(open.facing().getModY()) == 1
+                        && transformFace(connector.top(), rotation, mirror) != open.top()) {
+                    continue;
+                }
 
-            int cost = entry.cost();
-            if (spent + cost > budget) {
-                continue;
-            }
-
-            // Try to place
-            int dx = 0, dy = 0, dz = 0;
-            BlockFace facing = connector.facing();
-            if (facing == BlockFace.EAST) dx = 1;
-            else if (facing == BlockFace.WEST) dx = -1;
-            else if (facing == BlockFace.DOWN) dy = -1;
-            else if (facing == BlockFace.UP) dy = 1;
-            else if (facing == BlockFace.SOUTH) dz = 1;
-            else if (facing == BlockFace.NORTH) dz = -1;
-
-            int wx = connector.worldX() + dx;
-            int wy = connector.worldY() + dy;
-            int wz = connector.worldZ() + dz;
-
-            if (!hasCollision(wx, wy, wz, room.width(), room.height(), room.length(), pieces)) {
-                PlacedPiece piece = new PlacedPiece(
-                        room.structureKey(), wx, wy, wz,
-                        StructureRotation.NONE, Mirror.NONE,
-                        cost, room.width(), room.height(), room.length()
-                );
-                if (best == null || cost < best.cost) {
-                    best = new PlacementAttempt(piece, cost);
+                int[] relative = transformPosition(connector.x(), connector.y(), connector.z(), room,
+                        rotation, mirror);
+                int[] direction = faceOffset(open.facing());
+                int x = open.worldX() + direction[0] - relative[0];
+                int y = open.worldY() + direction[1] - relative[1];
+                int z = open.worldZ() + direction[2] - relative[2];
+                int width = rotatedWidth(room, rotation);
+                int length = rotatedLength(room, rotation);
+                if (!hasCollision(x, y, z, width, room.height(), length, pieces)) {
+                    return new Placement(x, y, z, rotation, mirror, connector);
                 }
             }
         }
-
-        return best;
+        return null;
     }
 
-    /**
-     * Check if placing a room at the given position would collide with existing pieces.
-     */
-    private boolean hasCollision(int wx, int wy, int wz, int width, int height, int length,
-                                  List<PlacedPiece> pieces) {
+    private boolean hasCollision(int x, int y, int z, int width, int height, int length,
+                                 List<PlacedPiece> pieces) {
         for (PlacedPiece piece : pieces) {
-            int dx = piece.worldX() - wx;
-            int dy = piece.worldY() - wy;
-            int dz = piece.worldZ() - wz;
-
-            if (Math.abs(dx) < Math.max(piece.width(), width) &&
-                Math.abs(dy) < Math.max(piece.height(), height) &&
-                Math.abs(dz) < Math.max(piece.length(), length)) {
+            int pieceWidth = piece.rotatedWidth();
+            int pieceLength = piece.rotatedLength();
+            if (x < piece.worldX() + pieceWidth && x + width > piece.worldX()
+                    && y < piece.worldY() + piece.height() && y + height > piece.worldY()
+                    && z < piece.worldZ() + pieceLength && z + length > piece.worldZ()) {
                 return true;
             }
         }
         return false;
     }
 
-    /**
-     * Internal class for a placement attempt result.
-     */
-    private static class PlacementAttempt {
-        final PlacedPiece piece;
-        final int cost;
-
-        PlacementAttempt(PlacedPiece piece, int cost) {
-            this.piece = piece;
-            this.cost = cost;
+    private int[] transformPosition(int x, int y, int z, ParsedRoom room,
+                                    StructureRotation rotation, Mirror mirror) {
+        if (mirror == Mirror.LEFT_RIGHT) {
+            x = room.width() - 1 - x;
+        } else if (mirror == Mirror.FRONT_BACK) {
+            z = room.length() - 1 - z;
         }
+
+        return switch (rotation) {
+            case NONE -> new int[]{x, y, z};
+            case CLOCKWISE_90 -> new int[]{room.length() - 1 - z, y, x};
+            case CLOCKWISE_180 -> new int[]{room.width() - 1 - x, y, room.length() - 1 - z};
+            case COUNTERCLOCKWISE_90 -> new int[]{z, y, room.width() - 1 - x};
+        };
+    }
+
+    private BlockFace transformFace(BlockFace face, StructureRotation rotation, Mirror mirror) {
+        if (mirror == Mirror.LEFT_RIGHT) {
+            if (face == BlockFace.EAST) face = BlockFace.WEST;
+            else if (face == BlockFace.WEST) face = BlockFace.EAST;
+        } else if (mirror == Mirror.FRONT_BACK) {
+            if (face == BlockFace.NORTH) face = BlockFace.SOUTH;
+            else if (face == BlockFace.SOUTH) face = BlockFace.NORTH;
+        }
+
+        return switch (rotation) {
+            case NONE -> face;
+            case CLOCKWISE_90 -> rotateClockwise(face);
+            case CLOCKWISE_180 -> rotateClockwise(rotateClockwise(face));
+            case COUNTERCLOCKWISE_90 -> rotateClockwise(rotateClockwise(rotateClockwise(face)));
+        };
+    }
+
+    private BlockFace rotateClockwise(BlockFace face) {
+        return switch (face) {
+            case NORTH -> BlockFace.EAST;
+            case EAST -> BlockFace.SOUTH;
+            case SOUTH -> BlockFace.WEST;
+            case WEST -> BlockFace.NORTH;
+            default -> face;
+        };
+    }
+
+    private int[] faceOffset(BlockFace face) {
+        return switch (face) {
+            case EAST -> new int[]{1, 0, 0};
+            case WEST -> new int[]{-1, 0, 0};
+            case UP -> new int[]{0, 1, 0};
+            case DOWN -> new int[]{0, -1, 0};
+            case SOUTH -> new int[]{0, 0, 1};
+            case NORTH -> new int[]{0, 0, -1};
+            default -> new int[]{0, 0, 0};
+        };
+    }
+
+    private int rotatedWidth(ParsedRoom room, StructureRotation rotation) {
+        return rotatedWidth(room.width(), room.length(), rotation);
+    }
+
+    private int rotatedLength(ParsedRoom room, StructureRotation rotation) {
+        return rotatedLength(room.width(), room.length(), rotation);
+    }
+
+    private int rotatedWidth(int width, int length, StructureRotation rotation) {
+        return rotation == StructureRotation.CLOCKWISE_90 || rotation == StructureRotation.COUNTERCLOCKWISE_90
+                ? length : width;
+    }
+
+    private int rotatedLength(int width, int length, StructureRotation rotation) {
+        return rotation == StructureRotation.CLOCKWISE_90 || rotation == StructureRotation.COUNTERCLOCKWISE_90
+                ? width : length;
+    }
+
+    private record Candidate(ParsedRoom room, int cost, int weight) {
+    }
+
+    private record Placement(int x, int y, int z, StructureRotation rotation, Mirror mirror,
+                             JigsawConnector connector) {
     }
 }

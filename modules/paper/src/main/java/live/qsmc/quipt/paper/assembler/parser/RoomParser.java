@@ -23,6 +23,7 @@ public class RoomParser {
     private static final String JIGSAW_BLOCK_ID = "minecraft:jigsaw";
 
     private static final Map<String, BlockFace> ORIENTATION_TO_FACE = new HashMap<>();
+    private static final Map<String, BlockFace> ORIENTATION_TO_TOP = new HashMap<>();
 
     static {
         ORIENTATION_TO_FACE.put("north_up", BlockFace.NORTH);
@@ -37,6 +38,19 @@ public class RoomParser {
         ORIENTATION_TO_FACE.put("down_south", BlockFace.DOWN);
         ORIENTATION_TO_FACE.put("down_west", BlockFace.DOWN);
         ORIENTATION_TO_FACE.put("down_north", BlockFace.DOWN);
+
+        ORIENTATION_TO_TOP.put("north_up", BlockFace.UP);
+        ORIENTATION_TO_TOP.put("south_up", BlockFace.UP);
+        ORIENTATION_TO_TOP.put("east_up", BlockFace.UP);
+        ORIENTATION_TO_TOP.put("west_up", BlockFace.UP);
+        ORIENTATION_TO_TOP.put("up_east", BlockFace.EAST);
+        ORIENTATION_TO_TOP.put("up_south", BlockFace.SOUTH);
+        ORIENTATION_TO_TOP.put("up_west", BlockFace.WEST);
+        ORIENTATION_TO_TOP.put("up_north", BlockFace.NORTH);
+        ORIENTATION_TO_TOP.put("down_east", BlockFace.EAST);
+        ORIENTATION_TO_TOP.put("down_south", BlockFace.SOUTH);
+        ORIENTATION_TO_TOP.put("down_west", BlockFace.WEST);
+        ORIENTATION_TO_TOP.put("down_north", BlockFace.NORTH);
     }
 
     private Class<?> nbtClass;
@@ -44,11 +58,11 @@ public class RoomParser {
     private Class<?> nbtCompoundListClass;
     private Method readFileMethod;
     private Method getIntArrayMethod;
+    private Method getIntegerListMethod;
     private Method getCompoundListMethod;
     private Method getCompoundMethod;
     private Method getStringMethod;
     private Method getIntegerMethod;
-    private Method getBooleanMethod;
     private Method hasKeyMethod;
     private Method getKeysMethod;
     private Method sizeMethod;
@@ -56,16 +70,16 @@ public class RoomParser {
 
     public RoomParser() {
         try {
-            nbtClass = Class.forName("de.tr7zw.changeme.nbtapi.NBT");
-            nbtCompoundClass = Class.forName("de.tr7zw.changeme.nbtapi.NBTCompound");
-            nbtCompoundListClass = Class.forName("de.tr7zw.changeme.nbtapi.NBTCompoundList");
+            nbtClass = Class.forName("de.tr7zw.nbtapi.NBT");
+            nbtCompoundClass = Class.forName("de.tr7zw.nbtapi.NBTCompound");
+            nbtCompoundListClass = Class.forName("de.tr7zw.nbtapi.NBTCompoundList");
             readFileMethod = nbtClass.getMethod("readFile", File.class);
             getIntArrayMethod = nbtCompoundClass.getMethod("getIntArray", String.class);
+            getIntegerListMethod = nbtCompoundClass.getMethod("getIntegerList", String.class);
             getCompoundListMethod = nbtCompoundClass.getMethod("getCompoundList", String.class);
             getCompoundMethod = nbtCompoundClass.getMethod("getCompound", String.class);
             getStringMethod = nbtCompoundClass.getMethod("getString", String.class);
             getIntegerMethod = nbtCompoundClass.getMethod("getInteger", String.class);
-            getBooleanMethod = nbtCompoundClass.getMethod("getBoolean", String.class);
             hasKeyMethod = nbtCompoundClass.getMethod("hasKey", String.class);
             getKeysMethod = nbtCompoundClass.getMethod("getKeys");
             sizeMethod = nbtCompoundListClass.getMethod("size");
@@ -97,8 +111,8 @@ public class RoomParser {
             }
 
             int[] size = getSize(nbt);
-            if (size == null) {
-                log.warn("Missing 'size' tag in structure: {}", structureKey);
+            if (!isValidSize(size)) {
+                log.warn("Missing or invalid 'size' tag in structure: {}", structureKey);
                 return null;
             }
 
@@ -119,11 +133,22 @@ public class RoomParser {
 
     private int[] getSize(Object nbt) {
         try {
-            return (int[]) getIntArrayMethod.invoke(nbt, "size");
+            return getIntValues(nbt, "size");
         } catch (Exception e) {
             log.warn("Failed to read size from NBT: {}", e.getMessage());
             return null;
         }
+    }
+
+    private int[] getIntValues(Object nbt, String key) throws Exception {
+        try {
+            int[] array = (int[]) getIntArrayMethod.invoke(nbt, key);
+            if (array != null && array.length > 0) {
+                return array;
+            }
+        } catch (Exception ignored) {
+        }
+        return toIntArray(getIntegerListMethod.invoke(nbt, key));
     }
 
     private List<PaletteEntry> getPalette(Object nbt) {
@@ -138,7 +163,8 @@ public class RoomParser {
                 Map<String, String> properties = new HashMap<>();
                 if ((boolean) hasKeyMethod.invoke(entry, "Properties")) {
                     Object props = getCompoundMethod.invoke(entry, "Properties");
-                    for (String key : (String[]) getKeysMethod.invoke(props)) {
+                    for (Object keyValue : (Iterable<?>) getKeysMethod.invoke(props)) {
+                        String key = (String) keyValue;
                         properties.put(key, (String) getStringMethod.invoke(props, key));
                     }
                 }
@@ -167,21 +193,18 @@ public class RoomParser {
                 PaletteEntry paletteEntry = palette.get(stateIndex);
                 if (!JIGSAW_BLOCK_ID.equals(paletteEntry.name)) continue;
 
-                int[] pos = (int[]) getIntArrayMethod.invoke(block, "pos");
+                int[] pos = getIntValues(block, "pos");
                 if (pos == null || pos.length < 3) continue;
 
                 String orientation = paletteEntry.properties.get("orientation");
-                BlockFace facing = BlockFace.UP;
-                if (orientation != null) {
-                    BlockFace mapped = ORIENTATION_TO_FACE.get(orientation);
-                    if (mapped != null) facing = mapped;
-                }
+                BlockFace facing = facingForOrientation(orientation);
+                BlockFace top = topForOrientation(orientation);
 
                 String name = "";
                 String target = "";
                 String pool = "";
                 String joint = "rollable";
-                boolean finalState = false;
+                boolean finalState;
 
                 if ((boolean) hasKeyMethod.invoke(block, "nbt")) {
                     Object blockNbt = getCompoundMethod.invoke(block, "nbt");
@@ -189,12 +212,12 @@ public class RoomParser {
                     if ((boolean) hasKeyMethod.invoke(blockNbt, "target")) target = (String) getStringMethod.invoke(blockNbt, "target");
                     if ((boolean) hasKeyMethod.invoke(blockNbt, "pool")) pool = (String) getStringMethod.invoke(blockNbt, "pool");
                     if ((boolean) hasKeyMethod.invoke(blockNbt, "joint")) joint = (String) getStringMethod.invoke(blockNbt, "joint");
-                    if ((boolean) hasKeyMethod.invoke(blockNbt, "final_state")) finalState = (boolean) getBooleanMethod.invoke(blockNbt, "final_state");
                 }
+                finalState = isFinalConnector(target, pool);
 
                 connectors.add(new JigsawConnector(
                         pos[0], pos[1], pos[2],
-                        facing,
+                        facing, top,
                         name, target, pool, joint, finalState
                 ));
             }
@@ -202,6 +225,40 @@ public class RoomParser {
             log.warn("Failed to read blocks from NBT: {}", e.getMessage());
         }
         return connectors;
+    }
+
+    static boolean isFinalConnector(String target, String pool) {
+        return "minecraft:empty".equals(target) || "minecraft:empty".equals(pool);
+    }
+
+    static BlockFace facingForOrientation(String orientation) {
+        return ORIENTATION_TO_FACE.getOrDefault(orientation, BlockFace.UP);
+    }
+
+    static BlockFace topForOrientation(String orientation) {
+        return ORIENTATION_TO_TOP.getOrDefault(orientation, BlockFace.UP);
+    }
+
+    static boolean isValidSize(int[] size) {
+        return size != null && size.length >= 3;
+    }
+
+    static int[] toIntArray(Object value) {
+        if (value instanceof int[] array) {
+            return array;
+        }
+        if (!(value instanceof Iterable<?> values)) {
+            return null;
+        }
+
+        List<Integer> integers = new ArrayList<>();
+        for (Object element : values) {
+            if (!(element instanceof Integer integer)) {
+                return null;
+            }
+            integers.add(integer);
+        }
+        return integers.stream().mapToInt(Integer::intValue).toArray();
     }
 
     private static class PaletteEntry {

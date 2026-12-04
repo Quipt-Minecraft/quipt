@@ -1,19 +1,17 @@
-package live.qsmc.quipt.paper.assembler;
+package live.qsmc.quipt.paper.commands.executors;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
-import live.qsmc.quipt.core.QuiptIntegration;
 import live.qsmc.quipt.paper.QuiptPlugin;
+import live.qsmc.quipt.paper.assembler.AssemblerService;
 import live.qsmc.quipt.paper.assembler.model.AssemblyResult;
 import live.qsmc.quipt.paper.commands.PaperCommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
-import org.bukkit.plugin.java.JavaPlugin;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.concurrent.CompletableFuture;
 
@@ -22,8 +20,6 @@ import java.util.concurrent.CompletableFuture;
  * Supports: generate, reload, and dry-run.
  */
 public class AssemblerCommand extends PaperCommandExecutor {
-
-    private static final Logger log = LoggerFactory.getLogger(AssemblerCommand.class);
 
     private final AssemblerService service;
 
@@ -37,13 +33,14 @@ public class AssemblerCommand extends PaperCommandExecutor {
         return literal(name())
                 .then(literal("generate")
                         .then(argument("id", StringArgumentType.string())
-                                .then(literal("--dry-run")
+                                .then(argument("budget", IntegerArgumentType.integer(0))
+                                        .then(literal("--dry-run")
+                                                .then(argument("seed", LongArgumentType.longArg())
+                                                        .executes(this::dryRunWithSeed))
+                                                .executes(this::dryRunDefaultSeed))
                                         .then(argument("seed", LongArgumentType.longArg())
-                                                .executes(this::dryRunWithSeed))
-                                        .executes(this::dryRunDefaultSeed))
-                                .then(argument("seed", LongArgumentType.longArg())
-                                        .executes(this::generateWithSeed))
-                                .executes(this::generateDefaultSeed))
+                                                .executes(this::generateWithSeed))
+                                        .executes(this::generateDefaultSeed)))
                 )
                 .then(literal("reload")
                         .executes(this::reload));
@@ -51,6 +48,7 @@ public class AssemblerCommand extends PaperCommandExecutor {
 
     private int generateDefaultSeed(CommandContext<CommandSourceStack> context) {
         String id = StringArgumentType.getString(context, "id");
+        int budget = IntegerArgumentType.getInteger(context, "budget");
         CommandSender sender = context.getSource().getSender();
 
         if (!(sender instanceof Player)) {
@@ -59,9 +57,9 @@ public class AssemblerCommand extends PaperCommandExecutor {
         }
 
         Player player = (Player) sender;
-        sender.sendMessage("Generating structure: " + id);
+        sender.sendMessage("Generating structure: " + id + " (budget: " + budget + ")");
 
-        CompletableFuture<AssemblyResult> future = service.generate(id, player.getLocation(), 0);
+        CompletableFuture<AssemblyResult> future = service.generate(id, player.getLocation(), budget, 0);
         future.whenComplete((result, error) -> {
             if (error != null) {
                 sender.sendMessage("Generation failed: " + error.getMessage());
@@ -75,6 +73,7 @@ public class AssemblerCommand extends PaperCommandExecutor {
 
     private int generateWithSeed(CommandContext<CommandSourceStack> context) {
         String id = StringArgumentType.getString(context, "id");
+        int budget = IntegerArgumentType.getInteger(context, "budget");
         long seed = LongArgumentType.getLong(context, "seed");
         CommandSender sender = context.getSource().getSender();
 
@@ -84,9 +83,9 @@ public class AssemblerCommand extends PaperCommandExecutor {
         }
 
         Player player = (Player) sender;
-        sender.sendMessage("Generating structure: " + id + " (seed: " + seed + ")");
+        sender.sendMessage("Generating structure: " + id + " (budget: " + budget + ", seed: " + seed + ")");
 
-        CompletableFuture<AssemblyResult> future = service.generate(id, player.getLocation(), seed);
+        CompletableFuture<AssemblyResult> future = service.generate(id, player.getLocation(), budget, seed);
         future.whenComplete((result, error) -> {
             if (error != null) {
                 sender.sendMessage("Generation failed: " + error.getMessage());
@@ -109,11 +108,13 @@ public class AssemblerCommand extends PaperCommandExecutor {
 
     private int dryRun(CommandContext<CommandSourceStack> context, long seed) {
         String id = StringArgumentType.getString(context, "id");
+        int budget = IntegerArgumentType.getInteger(context, "budget");
         CommandSender sender = context.getSource().getSender();
 
-        sender.sendMessage("Dry run: " + id + (seed != 0 ? " (seed: " + seed + ")" : ""));
+        sender.sendMessage("Dry run: " + id + " (budget: " + budget + ")"
+                + (seed != 0 ? " (seed: " + seed + ")" : ""));
 
-        CompletableFuture<AssemblyResult> future = service.dryRun(id, seed);
+        CompletableFuture<AssemblyResult> future = service.dryRun(id, budget, seed);
         future.whenComplete((result, error) -> {
             if (error != null) {
                 sender.sendMessage("Dry run failed: " + error.getMessage());

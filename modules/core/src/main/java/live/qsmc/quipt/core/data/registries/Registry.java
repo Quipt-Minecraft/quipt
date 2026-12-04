@@ -84,6 +84,10 @@ public class Registry<T> {
         registry.put(id, t);
     }
 
+    public Map<String, T> registry(){
+        return registry;
+    }
+
     /**
      * Registers all public static fields of the specified class in the registry.
      *

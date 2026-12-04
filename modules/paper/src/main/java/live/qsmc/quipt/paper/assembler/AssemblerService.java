@@ -1,18 +1,17 @@
 package live.qsmc.quipt.paper.assembler;
 
+import live.qsmc.quipt.paper.QuiptPlugin;
 import live.qsmc.quipt.paper.assembler.definition.AssemblerDefinition;
 import live.qsmc.quipt.paper.assembler.loader.AssemblerDefinitionLoader;
 import live.qsmc.quipt.paper.assembler.model.AssemblyResult;
-import live.qsmc.quipt.paper.assembler.model.ParsedRoom;
 import live.qsmc.quipt.paper.assembler.model.PlacedPiece;
 import live.qsmc.quipt.paper.assembler.placer.StructurePlacer;
 import live.qsmc.quipt.paper.assembler.planner.AssemblerPlanner;
 import org.bukkit.Location;
-import org.bukkit.plugin.java.JavaPlugin;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -22,18 +21,14 @@ import java.util.concurrent.CompletableFuture;
 public class AssemblerService {
 
     private static final Logger log = LoggerFactory.getLogger(AssemblerService.class);
-
-    private final JavaPlugin plugin;
+    private final QuiptPlugin plugin;
     private final AssemblerDefinitionLoader loader;
     private final StructurePlacer placer;
 
-    public AssemblerService(JavaPlugin plugin) {
+    public AssemblerService(QuiptPlugin plugin) {
         this.plugin = plugin;
-        this.loader = new AssemblerDefinitionLoader();
+        this.loader = new AssemblerDefinitionLoader(plugin.integration());
         this.placer = new StructurePlacer(plugin);
-
-        // Set data folder from plugin
-        loader.setDataFolder(plugin.getDataFolder().getParentFile());
 
         // Initial load
         reload();
@@ -44,24 +39,29 @@ public class AssemblerService {
      *
      * @param definitionId the assembler definition ID (e.g., "ns:dungeon")
      * @param location the origin location
+     * @param budget maximum total room cost
      * @param seed the random seed (0 for random)
      * @return a CompletableFuture with the assembly result
      */
-    public CompletableFuture<AssemblyResult> generate(String definitionId, Location location, long seed) {
+    public CompletableFuture<AssemblyResult> generate(String definitionId, Location location, int budget, long seed) {
         CompletableFuture<AssemblyResult> future = new CompletableFuture<>();
 
-        AssemblerDefinition definition = loader.getDefinition(definitionId);
-        if (definition == null) {
+        Optional<AssemblerDefinition> definitionOptional = loader.getDefinition(definitionId);
+        if (definitionOptional.isEmpty()) {
             log.error("Assembler definition not found: {}", definitionId);
             future.completeExceptionally(new IllegalArgumentException("Definition not found: " + definitionId));
             return future;
         }
+        if (budget < 0) {
+            future.completeExceptionally(new IllegalArgumentException("Budget cannot be negative"));
+            return future;
+        }
 
         long actualSeed = seed == 0 ? System.currentTimeMillis() : seed;
-        Map<String, ParsedRoom> rooms = loader.getRooms();
-        AssemblerPlanner planner = new AssemblerPlanner(rooms, actualSeed);
+        AssemblerPlanner planner = new AssemblerPlanner(loader.getRooms(), loader.getPools(), actualSeed);
 
-        AssemblyResult result = planner.plan(definition);
+        AssemblerDefinition definition = definitionOptional.get();
+        AssemblyResult result = planner.plan(definition, budget);
         if (result == null) {
             log.warn("Planning failed for definition: {}", definitionId);
             future.completeExceptionally(new IllegalStateException("Planning failed"));
@@ -76,31 +76,36 @@ public class AssemblerService {
      * Dry run: plan a structure without placing it.
      *
      * @param definitionId the assembler definition ID
+     * @param budget maximum total room cost
      * @param seed the random seed (0 for random)
      * @return a CompletableFuture with the planned result, or null if planning failed
      */
-    public CompletableFuture<AssemblyResult> dryRun(String definitionId, long seed) {
+    public CompletableFuture<AssemblyResult> dryRun(String definitionId, int budget, long seed) {
         CompletableFuture<AssemblyResult> future = new CompletableFuture<>();
 
-        AssemblerDefinition definition = loader.getDefinition(definitionId);
-        if (definition == null) {
+        Optional<AssemblerDefinition> definitionOptional = loader.getDefinition(definitionId);
+        if (definitionOptional.isEmpty()) {
             log.error("Assembler definition not found: {}", definitionId);
             future.completeExceptionally(new IllegalArgumentException("Definition not found: " + definitionId));
             return future;
         }
+        if (budget < 0) {
+            future.completeExceptionally(new IllegalArgumentException("Budget cannot be negative"));
+            return future;
+        }
 
         long actualSeed = seed == 0 ? System.currentTimeMillis() : seed;
-        Map<String, ParsedRoom> rooms = loader.getRooms();
-        AssemblerPlanner planner = new AssemblerPlanner(rooms, actualSeed);
+        AssemblerPlanner planner = new AssemblerPlanner(loader.getRooms(), loader.getPools(), actualSeed);
 
-        AssemblyResult result = planner.plan(definition);
+        AssemblerDefinition definition = definitionOptional.get();
+        AssemblyResult result = planner.plan(definition, budget);
         if (result == null) {
             log.warn("Planning failed for definition: {}", definitionId);
             future.completeExceptionally(new IllegalStateException("Planning failed"));
             return future;
         }
 
-        logDryRun(result);
+        logDryRun(result, budget);
         future.complete(result);
         return future;
     }
@@ -109,9 +114,10 @@ public class AssemblerService {
      * Reload all assembler definitions and rooms.
      */
     public void reload() {
+
         loader.reload();
-        log.info("Assembler definitions reloaded: {} definitions, {} rooms",
-                loader.getDefinitions().size(), loader.getRooms().size());
+        log.info("Assembler definitions reloaded: {} definitions, {} template pools, {} rooms",
+                loader.getDefinitions().size(), loader.getPools().size(), loader.getRooms().size());
     }
 
     /**
@@ -124,10 +130,10 @@ public class AssemblerService {
     /**
      * Log the dry run results.
      */
-    private void logDryRun(AssemblyResult result) {
+    private void logDryRun(AssemblyResult result, int budget) {
         log.info("=== Dry Run Results ===");
         log.info("Pieces: {}", result.getPieceCount());
-        log.info("Total cost: {}/{}", result.getTotalCost(), result.getTotalCost());
+        log.info("Total cost: {}/{}", result.getTotalCost(), budget);
         log.info("Bounds: ({},{},{}) to ({},{},{})",
                 result.getMinX(), result.getMinY(), result.getMinZ(),
                 result.getMaxX(), result.getMaxY(), result.getMaxZ());

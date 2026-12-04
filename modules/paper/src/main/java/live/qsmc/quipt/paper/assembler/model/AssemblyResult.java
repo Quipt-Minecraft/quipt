@@ -32,9 +32,9 @@ public class AssemblyResult {
             int px = piece.worldX();
             int py = piece.worldY();
             int pz = piece.worldZ();
-            int px2 = px + piece.width();
+            int px2 = px + piece.rotatedWidth();
             int py2 = py + piece.height();
-            int pz2 = pz + piece.length();
+            int pz2 = pz + piece.rotatedLength();
             if (px < minX) minX = px;
             if (py < minY) minY = py;
             if (pz < minZ) minZ = pz;

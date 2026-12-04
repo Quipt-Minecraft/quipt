@@ -1,126 +1,88 @@
 package live.qsmc.quipt.paper.assembler.loader;
 
+import live.qsmc.quipt.core.Quipt;
+import live.qsmc.quipt.core.QuiptIntegration;
+import live.qsmc.quipt.core.data.registries.Registry;
 import live.qsmc.quipt.paper.assembler.definition.AssemblerDefinition;
 import live.qsmc.quipt.paper.assembler.definition.Pool;
-import live.qsmc.quipt.paper.assembler.definition.RoomEntry;
 import live.qsmc.quipt.paper.assembler.model.ParsedRoom;
 import live.qsmc.quipt.paper.assembler.parser.RoomParser;
-import org.json.JSONArray;
+import org.bukkit.Bukkit;
 import org.json.JSONObject;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.IOException;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /**
- * Scans datapack directories and plugin resources for assembler definitions
- * and structure rooms, then caches the parsed results.
+ * Loads assembler definitions, template pools, and only the NBT structures
+ * referenced by those definitions.
  */
 public class AssemblerDefinitionLoader {
 
     private static final Logger log = LoggerFactory.getLogger(AssemblerDefinitionLoader.class);
 
     private final RoomParser roomParser;
-    private final Map<String, ParsedRoom> roomCache;
-    private final Map<String, AssemblerDefinition> definitionCache;
-    private File dataFolder;
+    private final Registry<ParsedRoom> roomCache;
+    private final Registry<AssemblerDefinition> definitionCache;
+    private final Registry<Pool> poolCache;
 
-    public AssemblerDefinitionLoader() {
+    public AssemblerDefinitionLoader(QuiptIntegration integration) {
         this.roomParser = new RoomParser();
-        this.roomCache = new HashMap<>();
-        this.definitionCache = new HashMap<>();
+        roomCache = Quipt.INSTANCE.registries().register(integration.name() + ":assembler_rooms", (id) -> null);
+        definitionCache = Quipt.INSTANCE.registries().register(integration.name() + ":assembler_definitions", (id) -> null);
+        poolCache = Quipt.INSTANCE.registries().register(integration.name() + ":assembler_pools", (id) -> null);
     }
 
     /**
-     * Set the data folder where datapacks are located.
-     */
-    public void setDataFolder(File dataFolder) {
-        this.dataFolder = dataFolder;
-    }
-
-    /**
-     * Reload all definitions and rooms from disk and plugin resources.
+     * Reload definitions, pools, and referenced rooms from datapacks.
      */
     public void reload() {
         roomCache.clear();
         definitionCache.clear();
+        poolCache.clear();
 
-        // Scan plugin JAR resources first
-        scanResourceDirectory("/data");
+        scanDatapackFolders();
 
-        // Scan world datapack folders
-        if (dataFolder != null) {
-            scanDatapackFolders();
-        }
-
-        log.info("Loaded {} assembler definitions and {} rooms",
-                definitionCache.size(), roomCache.size());
-    }
-
-    /**
-     * Scan plugin JAR resources for definitions and rooms.
-     */
-    private void scanResourceDirectory(String basePath) {
-        // Scan for assembler definitions
-        scanResourcePath(basePath, "quipt_assembler", ".json", this::parseDefinitionFile);
-
-        // Scan for structure rooms
-        scanResourcePath(basePath, "structure", ".nbt", this::parseStructureFile);
-    }
-
-    /**
-     * Scan a resource path for files matching the given extension.
-     */
-    private void scanResourcePath(String basePath, String subDir, String extension,
-                                  ResourceFileHandler handler) {
-        try (InputStream is = getClass().getResourceAsStream(basePath + "/" + subDir)) {
-            if (is == null) {
-                return; // No such resource directory
-            }
-            // This approach won't work for JAR resources directly;
-            // we'll rely on the datapack folder scanning instead
-        } catch (IOException e) {
-            log.warn("Failed to scan resource directory: {}", basePath + "/" + subDir, e);
-        }
+        log.info("Loaded {} assembler definitions, {} template pools, and {} rooms",
+                definitionCache.size(), poolCache.size(), roomCache.size());
     }
 
     /**
      * Scan world datapack folders for definitions and rooms.
      */
     private void scanDatapackFolders() {
-        if (dataFolder == null || !dataFolder.exists()) {
-            return;
-        }
-
-        // Scan datapacks directory
-        File datapacksDir = new File(dataFolder, "datapacks");
-        if (datapacksDir.exists()) {
-            for (File pack : datapacksDir.listFiles()) {
-                if (pack.isDirectory()) {
-                    scanPackData(pack);
+        File worldFolder = new File(Bukkit.getWorldContainer(), Bukkit.getWorlds().get(0).getName());
+        File datapacksDir = new File(worldFolder, "datapacks");
+        List<File> dataDirs = new ArrayList<>();
+        File[] packs = datapacksDir.listFiles(File::isDirectory);
+        if (packs != null) {
+            for (File pack : packs) {
+                File dataDir = new File(pack, "data");
+                if (dataDir.isDirectory()) {
+                    dataDirs.add(dataDir);
+                    scanDataDirectory(dataDir);
                 }
             }
         }
 
-        // Also scan the world's data directory directly
-        File worldDataDir = new File(dataFolder, "data");
-        if (worldDataDir.exists()) {
-            scanDataDirectory(worldDataDir);
-        }
-    }
+        for (AssemblerDefinition definition : definitionCache.registry().values()) {
+            for (String roomKey : definition.roomCosts().keySet()) {
+                String[] parts = roomKey.split(":", 2);
+                if (parts.length != 2) {
+                    log.warn("Ignoring invalid room id in definition {}: {}", definition.id(), roomKey);
+                    continue;
+                }
 
-    /**
-     * Scan a datapack's data directory.
-     */
-    private void scanPackData(File pack) {
-        File dataDir = new File(pack, "data");
-        if (dataDir.exists()) {
-            scanDataDirectory(dataDir);
+                File structureFile = findStructureFile(dataDirs, parts[0], parts[1]);
+                if (structureFile != null) {
+                    parseStructureFile(roomKey, structureFile);
+                } else {
+                    log.warn("Structure referenced by {} was not found: {}", definition.id(), roomKey);
+                }
+            }
         }
     }
 
@@ -151,17 +113,85 @@ public class AssemblerDefinitionLoader {
                 }
             }
 
-            // Scan for structure rooms
-            File structureDir = new File(ns, "structure");
-            if (structureDir.isDirectory()) {
-                File[] nbtFiles = structureDir.listFiles((dir, name) -> name.endsWith(".nbt"));
-                if (nbtFiles != null) {
-                    for (File nbtFile : nbtFiles) {
-                        parseStructureFile(namespace, nbtFile);
+            scanPoolDirectory(namespace, new File(ns, "worldgen/template_pool"));
+        }
+
+    }
+
+    static File findStructureFile(Collection<File> dataDirs, String namespace, String structurePath) {
+        for (File dataDir : dataDirs) {
+            File structureRoot = new File(dataDir, namespace + "/structure");
+            File structureFile = new File(structureRoot, structurePath + ".nbt");
+            if (structureFile.isFile()) {
+                return structureFile;
+            }
+        }
+        return null;
+    }
+
+    private void scanPoolDirectory(String namespace, File poolRoot) {
+        if (!poolRoot.isDirectory()) {
+            return;
+        }
+
+        scanPoolDirectory(namespace, poolRoot, poolRoot);
+    }
+
+    private void scanPoolDirectory(String namespace, File poolRoot, File directory) {
+        File[] files = directory.listFiles();
+        if (files == null) {
+            return;
+        }
+
+        for (File file : files) {
+            if (file.isDirectory()) {
+                scanPoolDirectory(namespace, poolRoot, file);
+            } else if (file.isFile() && file.getName().endsWith(".json")) {
+                parsePoolFile(namespace, poolRoot, file);
+            }
+        }
+    }
+
+    private void parsePoolFile(String namespace, File poolRoot, File file) {
+        String pathId = resourceKey(namespace, poolRoot.toPath(), file.toPath(), ".json");
+        try {
+            JSONObject json = new JSONObject(java.nio.file.Files.readString(file.toPath(), StandardCharsets.UTF_8));
+            String poolId = json.optString("name", pathId);
+            if (poolId.isBlank()) {
+                poolId = pathId;
+            }
+            String fallback = json.optString("fallback", "minecraft:empty");
+            List<Pool.Element> elements = new java.util.ArrayList<>();
+            if (json.has("elements")) {
+                for (Object value : json.getJSONArray("elements")) {
+                    JSONObject entry = (JSONObject) value;
+                    JSONObject element = entry.getJSONObject("element");
+                    if (!"minecraft:single_pool_element".equals(element.optString("element_type"))) {
+                        continue;
+                    }
+                    String roomKey = element.optString("location", "");
+                    int weight = entry.optInt("weight", 1);
+                    if (!roomKey.isBlank() && weight > 0) {
+                        elements.add(new Pool.Element(roomKey, weight));
                     }
                 }
             }
+            poolCache.register(poolId, new Pool(poolId, fallback, elements));
+        } catch (Exception e) {
+            log.error("Failed to parse template pool {}: {}", pathId, e.getMessage());
         }
+    }
+
+    static String structureKey(String namespace, java.nio.file.Path structureRoot,
+                               java.nio.file.Path structureFile) {
+        return resourceKey(namespace, structureRoot, structureFile, ".nbt");
+    }
+
+    private static String resourceKey(String namespace, java.nio.file.Path resourceRoot,
+                                      java.nio.file.Path resourceFile, String extension) {
+        String relativePath = resourceRoot.relativize(resourceFile).toString()
+                .replace(File.separatorChar, '/');
+        return namespace + ":" + relativePath.substring(0, relativePath.length() - extension.length());
     }
 
     /**
@@ -171,45 +201,22 @@ public class AssemblerDefinitionLoader {
         String id = file.getName().replace(".json", "");
         String fullId = namespace + ":" + id;
 
-        try (InputStream is = new FileInputStream(file)) {
-            byte[] bytes = is.readAllBytes();
-            String content = new String(bytes, StandardCharsets.UTF_8);
-            JSONObject json = new JSONObject(content);
-
-            String startRoom = json.optString("start", "");
-            int budget = json.optInt("budget", 100);
-            int maxDepth = json.optInt("max_depth", 12);
-            int maxPieces = json.optInt("max_pieces", 64);
-
-            Map<String, RoomEntry> rooms = new HashMap<>();
-            if (json.has("rooms")) {
-                JSONObject roomsJson = json.getJSONObject("rooms");
-                for (String key : roomsJson.keySet()) {
-                    JSONObject roomJson = roomsJson.getJSONObject(key);
-                    int cost = roomJson.optInt("cost", 1);
-                    int weight = roomJson.optInt("weight", 1);
-                    boolean terminator = roomJson.optBoolean("terminator", false);
-                    rooms.put(key, new RoomEntry(cost, weight, terminator));
+        try {
+            JSONObject json = new JSONObject(java.nio.file.Files.readString(file.toPath(), StandardCharsets.UTF_8));
+            String templatePool = json.getString("template_pool");
+            String startPiece = json.getString("start_piece");
+            JSONObject roomsJson = json.getJSONObject("rooms");
+            Map<String, Integer> roomCosts = new HashMap<>();
+            for (String key : roomsJson.keySet()) {
+                int cost = roomsJson.getInt(key);
+                if (cost < 0) {
+                    throw new IllegalArgumentException("Room cost cannot be negative: " + key);
                 }
+                roomCosts.put(key, cost);
             }
 
-            Map<String, Pool> pools = new HashMap<>();
-            if (json.has("pools")) {
-                JSONObject poolsJson = json.getJSONObject("pools");
-                for (String key : poolsJson.keySet()) {
-                    JSONArray poolArray = poolsJson.getJSONArray(key);
-                    List<String> roomKeys = new ArrayList<>();
-                    for (int i = 0; i < poolArray.length(); i++) {
-                        roomKeys.add(poolArray.getString(i));
-                    }
-                    pools.put(key, new Pool(key, roomKeys));
-                }
-            }
-
-            AssemblerDefinition definition = new AssemblerDefinition(
-                    fullId, startRoom, budget, maxDepth, maxPieces, rooms, pools
-            );
-            definitionCache.put(fullId, definition);
+            AssemblerDefinition definition = new AssemblerDefinition(fullId, templatePool, startPiece, roomCosts);
+            definitionCache.register(fullId, definition);
             log.debug("Loaded assembler definition: {} from {}", fullId, file.getAbsolutePath());
 
         } catch (Exception e) {
@@ -220,13 +227,10 @@ public class AssemblerDefinitionLoader {
     /**
      * Parse a structure .nbt file.
      */
-    private void parseStructureFile(String namespace, File file) {
-        String structureName = file.getName().replace(".nbt", "");
-        String structureKey = namespace + ":" + structureName;
-
+    private void parseStructureFile(String structureKey, File file) {
         ParsedRoom room = roomParser.parse(structureKey, file);
         if (room != null) {
-            roomCache.put(structureKey, room);
+            roomCache.register(structureKey, room);
             log.debug("Loaded room: {} from {} ({} connectors)",
                     structureKey, file.getAbsolutePath(), room.connectors().size());
         }
@@ -235,14 +239,14 @@ public class AssemblerDefinitionLoader {
     /**
      * Get a cached room by key.
      */
-    public ParsedRoom getRoom(String key) {
+    public Optional<ParsedRoom> getRoom(String key) {
         return roomCache.get(key);
     }
 
     /**
      * Get a cached definition by ID.
      */
-    public AssemblerDefinition getDefinition(String id) {
+    public Optional<AssemblerDefinition> getDefinition(String id) {
         return definitionCache.get(id);
     }
 
@@ -250,21 +254,21 @@ public class AssemblerDefinitionLoader {
      * Get all cached rooms.
      */
     public Map<String, ParsedRoom> getRooms() {
-        return Collections.unmodifiableMap(roomCache);
+        return Collections.unmodifiableMap(roomCache.toMap());
+    }
+
+    public Optional<Pool> getPool(String id) {
+        return poolCache.get(id);
+    }
+
+    public Map<String, Pool> getPools() {
+        return Collections.unmodifiableMap(poolCache.toMap());
     }
 
     /**
      * Get all cached definitions.
      */
     public Map<String, AssemblerDefinition> getDefinitions() {
-        return Collections.unmodifiableMap(definitionCache);
-    }
-
-    /**
-     * Functional interface for handling resource files.
-     */
-    @FunctionalInterface
-    private interface ResourceFileHandler {
-        void handle(String namespace, File file);
+        return Collections.unmodifiableMap(definitionCache.toMap());
     }
 }

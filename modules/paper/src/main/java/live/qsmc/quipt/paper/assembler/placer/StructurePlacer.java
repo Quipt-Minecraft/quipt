@@ -93,12 +93,7 @@ public class StructurePlacer {
             }
 
             // Calculate placement location
-            Location location = new Location(
-                    world,
-                    origin.getX() + piece.worldX(),
-                    origin.getY() + piece.worldY(),
-                    origin.getZ() + piece.worldZ()
-            );
+            Location location = piece.getLocation(world, origin);
 
             // Ensure chunk is loaded
             Chunk chunk = location.getChunk();

@@ -5,3 +5,8 @@ api-version: "${minecraft_version}"
 main: live.qsmc.quipt.paper.QuiptPaper
 #loader: live.qsmc.quipt.paper.QuiptLoader
 
+dependencies:
+  server:
+    NBTAPI:
+      load: BEFORE
+      required: false
