@@ -39,60 +39,39 @@ public class AssemblerCommand extends PaperCommandExecutor {
                                                         .executes(this::dryRunWithSeed))
                                                 .executes(this::dryRunDefaultSeed))
                                         .then(argument("seed", LongArgumentType.longArg())
-                                                .executes(this::generateWithSeed))
-                                        .executes(this::generateDefaultSeed)))
+                                                .executes(this::generate))
+                                        .executes(this::generate)))
                 )
                 .then(literal("reload")
                         .executes(this::reload));
     }
 
-    private int generateDefaultSeed(CommandContext<CommandSourceStack> context) {
+    private int generate(CommandContext<CommandSourceStack> context) {
         String id = StringArgumentType.getString(context, "id");
         int budget = IntegerArgumentType.getInteger(context, "budget");
+        long seed;
+        try {
+            seed = context.getArgument("seed", long.class);
+        } catch (IllegalArgumentException e) {
+            seed = 1; // Default value when omitted
+        }
         CommandSender sender = context.getSource().getSender();
 
-        if (!(sender instanceof Player)) {
+        if (!(sender instanceof Player player)) {
             sender.sendMessage("Only players can generate structures.");
             return 0;
         }
 
-        Player player = (Player) sender;
-        sender.sendMessage("Generating structure: " + id + " (budget: " + budget + ")");
-
-        CompletableFuture<AssemblyResult> future = service.generate(id, player.getLocation(), budget, 0);
-        future.whenComplete((result, error) -> {
-            if (error != null) {
-                sender.sendMessage("Generation failed: " + error.getMessage());
-            } else {
-                sender.sendMessage("Generated " + result.getPieceCount() + " pieces (cost: " + result.getTotalCost() + ")");
-            }
-        });
-
-        return 1;
-    }
-
-    private int generateWithSeed(CommandContext<CommandSourceStack> context) {
-        String id = StringArgumentType.getString(context, "id");
-        int budget = IntegerArgumentType.getInteger(context, "budget");
-        long seed = LongArgumentType.getLong(context, "seed");
-        CommandSender sender = context.getSource().getSender();
-
-        if (!(sender instanceof Player)) {
-            sender.sendMessage("Only players can generate structures.");
-            return 0;
-        }
-
-        Player player = (Player) sender;
         sender.sendMessage("Generating structure: " + id + " (budget: " + budget + ", seed: " + seed + ")");
 
-        CompletableFuture<AssemblyResult> future = service.generate(id, player.getLocation(), budget, seed);
-        future.whenComplete((result, error) -> {
-            if (error != null) {
-                sender.sendMessage("Generation failed: " + error.getMessage());
-            } else {
-                sender.sendMessage("Generated " + result.getPieceCount() + " pieces (cost: " + result.getTotalCost() + ")");
-            }
-        });
+        CompletableFuture<AssemblyResult> future = service.generate(id, budget, seed);
+        service.place(future, player.getLocation(),
+                (result) -> {
+                    sender.sendMessage("Generated " + result.getPieceCount() + " pieces (cost: " + result.getTotalCost() + ")");
+                },
+                (result, error) -> {
+                    sender.sendMessage("Generation failed: " + error.getMessage());
+                });
 
         return 1;
     }
@@ -114,16 +93,16 @@ public class AssemblerCommand extends PaperCommandExecutor {
         sender.sendMessage("Dry run: " + id + " (budget: " + budget + ")"
                 + (seed != 0 ? " (seed: " + seed + ")" : ""));
 
-        CompletableFuture<AssemblyResult> future = service.dryRun(id, budget, seed);
-        future.whenComplete((result, error) -> {
-            if (error != null) {
-                sender.sendMessage("Dry run failed: " + error.getMessage());
-            } else {
-                sender.sendMessage("Dry run complete: " + result.getPieceCount() + " pieces (cost: " + result.getTotalCost() + ")");
-                sender.sendMessage("Bounds: (" + result.getMinX() + "," + result.getMinY() + "," + result.getMinZ() + ") to (" +
-                        result.getMaxX() + "," + result.getMaxY() + "," + result.getMaxZ() + ")");
-            }
-        });
+        service.logDryRun(service.generate(id, budget, seed), budget,
+                (result) -> {
+                    sender.sendMessage("Dry run complete: " + result.getPieceCount() + " pieces (cost: " + result.getTotalCost() + ")");
+                    sender.sendMessage("Bounds: (" + result.getMinX() + "," + result.getMinY() + "," + result.getMinZ() + ") to (" +
+                            result.getMaxX() + "," + result.getMaxY() + "," + result.getMaxZ() + ")");
+                },
+                (result, error) -> {
+                    sender.sendMessage("Dry run failed: " + error.getMessage());
+                });
+
 
         return 1;
     }

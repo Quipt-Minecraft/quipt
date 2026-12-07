@@ -13,6 +13,8 @@ import org.slf4j.LoggerFactory;
 
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 
 /**
  * Public API for the assembler.
@@ -38,12 +40,11 @@ public class AssemblerService {
      * Generate a structure at the given location.
      *
      * @param definitionId the assembler definition ID (e.g., "ns:dungeon")
-     * @param location the origin location
      * @param budget maximum total room cost
      * @param seed the random seed (0 for random)
      * @return a CompletableFuture with the assembly result
      */
-    public CompletableFuture<AssemblyResult> generate(String definitionId, Location location, int budget, long seed) {
+    public CompletableFuture<AssemblyResult> generate(String definitionId, int budget, long seed) {
         CompletableFuture<AssemblyResult> future = new CompletableFuture<>();
 
         Optional<AssemblerDefinition> definitionOptional = loader.getDefinition(definitionId);
@@ -68,46 +69,19 @@ public class AssemblerService {
             return future;
         }
 
-        // Place the structure
-        return placer.place(result, location);
-    }
-
-    /**
-     * Dry run: plan a structure without placing it.
-     *
-     * @param definitionId the assembler definition ID
-     * @param budget maximum total room cost
-     * @param seed the random seed (0 for random)
-     * @return a CompletableFuture with the planned result, or null if planning failed
-     */
-    public CompletableFuture<AssemblyResult> dryRun(String definitionId, int budget, long seed) {
-        CompletableFuture<AssemblyResult> future = new CompletableFuture<>();
-
-        Optional<AssemblerDefinition> definitionOptional = loader.getDefinition(definitionId);
-        if (definitionOptional.isEmpty()) {
-            log.error("Assembler definition not found: {}", definitionId);
-            future.completeExceptionally(new IllegalArgumentException("Definition not found: " + definitionId));
-            return future;
-        }
-        if (budget < 0) {
-            future.completeExceptionally(new IllegalArgumentException("Budget cannot be negative"));
-            return future;
-        }
-
-        long actualSeed = seed == 0 ? System.currentTimeMillis() : seed;
-        AssemblerPlanner planner = new AssemblerPlanner(loader.getRooms(), loader.getPools(), actualSeed);
-
-        AssemblerDefinition definition = definitionOptional.get();
-        AssemblyResult result = planner.plan(definition, budget);
-        if (result == null) {
-            log.warn("Planning failed for definition: {}", definitionId);
-            future.completeExceptionally(new IllegalStateException("Planning failed"));
-            return future;
-        }
-
-        logDryRun(result, budget);
         future.complete(result);
         return future;
+    }
+
+    public void place(CompletableFuture<AssemblyResult> future, Location location, Consumer<AssemblyResult> success, BiConsumer<AssemblyResult, Throwable> failure){
+        future.whenComplete((result, error) -> {
+                    if (error != null) {
+                        failure.accept(result, error);
+                    } else {
+                        placer.place(result, location);
+                        success.accept(result);
+                    }
+        });
     }
 
     /**
@@ -130,18 +104,28 @@ public class AssemblerService {
     /**
      * Log the dry run results.
      */
-    private void logDryRun(AssemblyResult result, int budget) {
-        log.info("=== Dry Run Results ===");
-        log.info("Pieces: {}", result.getPieceCount());
-        log.info("Total cost: {}/{}", result.getTotalCost(), budget);
-        log.info("Bounds: ({},{},{}) to ({},{},{})",
-                result.getMinX(), result.getMinY(), result.getMinZ(),
-                result.getMaxX(), result.getMaxY(), result.getMaxZ());
-        log.info("Seed: {}", result.getSeed());
-        for (PlacedPiece piece : result.getPieces()) {
-            log.info("  - {} at ({},{},{}) cost={}",
-                    piece.roomKey(), piece.worldX(), piece.worldY(), piece.worldZ(), piece.cost());
-        }
-        log.info("=== End Dry Run ===");
+    public void logDryRun(CompletableFuture<AssemblyResult> future, int budget, Consumer<AssemblyResult> success, BiConsumer<AssemblyResult, Throwable> failure) {
+
+        future.whenComplete((result, error) -> {
+            if (error != null) {
+                log.info("=== Dry Run Failed ===");
+                failure.accept(result, error);
+            } else {
+                log.info("=== Dry Run Results ===");
+                log.info("Pieces: {}", result.getPieceCount());
+                log.info("Total cost: {}/{}", result.getTotalCost(), budget);
+                log.info("Bounds: ({},{},{}) to ({},{},{})",
+                        result.getMinX(), result.getMinY(), result.getMinZ(),
+                        result.getMaxX(), result.getMaxY(), result.getMaxZ());
+                log.info("Seed: {}", result.getSeed());
+                for (PlacedPiece piece : result.getPieces()) {
+                    log.info("  - {} at ({},{},{}) cost={}",
+                            piece.roomKey(), piece.worldX(), piece.worldY(), piece.worldZ(), piece.cost());
+                }
+                log.info("=== End Dry Run ===");
+                success.accept(result);
+
+            }
+        });
     }
 }

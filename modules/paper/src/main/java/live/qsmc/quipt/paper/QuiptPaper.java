@@ -1,5 +1,7 @@
 package live.qsmc.quipt.paper;
 
+import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryKey;
 import live.qsmc.quipt.core.Quipt;
 import live.qsmc.quipt.core.data.annotations.Nullable;
 import live.qsmc.quipt.minecraft.commands.executors.QuiptCommand;
@@ -12,6 +14,8 @@ import live.qsmc.quipt.paper.assembler.AssemblerService;
 import live.qsmc.quipt.paper.commands.PaperCommandExecutor;
 import live.qsmc.quipt.paper.commands.executors.*;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.Registry;
+import org.bukkit.inventory.ItemType;
 
 import static net.kyori.adventure.text.Component.text;
 
@@ -32,6 +36,7 @@ public class QuiptPaper extends QuiptPlugin {
 
     @Override
     public void enable() {
+
         instance = this;
         MessageUtils.init();
         MessageUtils.register(
@@ -122,6 +127,10 @@ public class QuiptPaper extends QuiptPlugin {
     @Override
     public void listeners() {
 
+    }
+
+    public AssemblerService assembler() {
+        return assemblerService;
     }
 
     public ResourcePackHandler packHandler() {
