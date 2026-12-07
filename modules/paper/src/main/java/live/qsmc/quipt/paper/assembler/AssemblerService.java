@@ -7,10 +7,24 @@ import live.qsmc.quipt.paper.assembler.model.AssemblyResult;
 import live.qsmc.quipt.paper.assembler.model.PlacedPiece;
 import live.qsmc.quipt.paper.assembler.placer.StructurePlacer;
 import live.qsmc.quipt.paper.assembler.planner.AssemblerPlanner;
+import live.qsmc.quipt.paper.assembler.render.NbtIO;
+import live.qsmc.quipt.paper.assembler.render.StructureRenderer;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
+import org.bukkit.structure.Structure;
+import org.bukkit.structure.StructureManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.URL;
+import java.nio.file.Files;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.BiConsumer;
@@ -71,6 +85,63 @@ public class AssemblerService {
 
         future.complete(result);
         return future;
+    }
+
+    /**
+     * Package all placed pieces of an assembly into one structure NBT file.
+     * Must be called on the server thread.
+     *
+     * @param assembly the assembly result
+     * @return the written file, in the plugin's "assembler" data folder
+     * @throws IOException if the file cannot be written
+     */
+    public File render(AssemblyResult assembly) throws IOException {
+        File file = new File(plugin.getDataFolder(), "assembler/assembly_" + assembly.getSeed() + ".nbt");
+        render(assembly, file);
+        return file;
+    }
+
+    /**
+     * Package all placed pieces of an assembly into one structure NBT file.
+     * Must be called on the server thread.
+     *
+     * @param assembly the assembly result
+     * @param file the file to write
+     * @throws IOException if the file cannot be written
+     */
+    public void render(AssemblyResult assembly, File file) throws IOException {
+        StructureRenderer renderer = new StructureRenderer(this::loadTemplate, StructureRenderer::bukkitTransform);
+        Map<String, Object> nbt = renderer.render(assembly);
+
+        File parent = file.getAbsoluteFile().getParentFile();
+        if (parent != null) {
+            Files.createDirectories(parent.toPath());
+        }
+        try (OutputStream out = Files.newOutputStream(file.toPath())) {
+            NbtIO.write(nbt, out);
+        }
+        log.info("Rendered {} pieces to {}", assembly.getPieceCount(), file.getAbsolutePath());
+    }
+
+    private Map<String, Object> loadTemplate(String roomKey) {
+        NamespacedKey key = NamespacedKey.fromString(roomKey);
+        if (key == null) {
+            log.warn("Invalid room key: {}", roomKey);
+            return null;
+        }
+        StructureManager manager = Bukkit.getStructureManager();
+        Structure structure = manager.loadStructure(key);
+        if (structure == null) {
+            return null;
+        }
+        try {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            manager.saveStructure(bytes, structure);
+            return NbtIO.read(new ByteArrayInputStream(bytes.toByteArray()));
+        } catch (IOException e) {
+            log.error("Failed to read structure {}: {}", roomKey, e.getMessage());
+            return null;
+        }
     }
 
     public void place(CompletableFuture<AssemblyResult> future, Location location, Consumer<AssemblyResult> success, BiConsumer<AssemblyResult, Throwable> failure){
