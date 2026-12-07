@@ -21,11 +21,9 @@ import java.util.concurrent.CompletableFuture;
  */
 public class AssemblerCommand extends PaperCommandExecutor {
 
-    private final AssemblerService service;
 
-    public AssemblerCommand(QuiptPlugin plugin, AssemblerService service) {
+    public AssemblerCommand(QuiptPlugin plugin) {
         super(plugin, "assembler");
-        this.service = service;
     }
 
     @Override
@@ -64,8 +62,8 @@ public class AssemblerCommand extends PaperCommandExecutor {
 
         sender.sendMessage("Generating structure: " + id + " (budget: " + budget + ", seed: " + seed + ")");
 
-        CompletableFuture<AssemblyResult> future = service.generate(id, budget, seed);
-        service.place(future, player.getLocation(),
+        CompletableFuture<AssemblyResult> future = AssemblerService.generate(id, budget, seed);
+        AssemblerService.place(future, player.getLocation(),
                 (result) -> {
                     sender.sendMessage("Generated " + result.getPieceCount() + " pieces (cost: " + result.getTotalCost() + ")");
                 },
@@ -93,7 +91,7 @@ public class AssemblerCommand extends PaperCommandExecutor {
         sender.sendMessage("Dry run: " + id + " (budget: " + budget + ")"
                 + (seed != 0 ? " (seed: " + seed + ")" : ""));
 
-        service.logDryRun(service.generate(id, budget, seed), budget,
+        AssemblerService.logDryRun(AssemblerService.generate(id, budget, seed), budget,
                 (result) -> {
                     sender.sendMessage("Dry run complete: " + result.getPieceCount() + " pieces (cost: " + result.getTotalCost() + ")");
                     sender.sendMessage("Bounds: (" + result.getMinX() + "," + result.getMinY() + "," + result.getMinZ() + ") to (" +
@@ -109,7 +107,7 @@ public class AssemblerCommand extends PaperCommandExecutor {
 
     private int reload(CommandContext<CommandSourceStack> context) {
         CommandSender sender = context.getSource().getSender();
-        service.reload();
+        AssemblerService.reload();
         sender.sendMessage("Assembler definitions reloaded.");
         return 1;
     }

@@ -2,6 +2,7 @@ package live.qsmc.quipt.core;
 
 import live.qsmc.quipt.core.config.Config;
 import live.qsmc.quipt.core.config.ConfigTemplate;
+import live.qsmc.quipt.core.data.registries.Registries;
 import live.qsmc.quipt.core.data.registries.Registry;
 import live.qsmc.quipt.core.events.*;
 import live.qsmc.quipt.core.data.registries.RegistryObject;
@@ -25,7 +26,6 @@ public class IntegrationTests {
     @BeforeAll
     public static void setupQuipt() throws InterruptedException {
         QUIPT = Quipt.INSTANCE;
-        QUIPT.enable();
         TEST_INTEGRATION = TestUtils.getTestIntegration();
         QUIPT.enable(TEST_INTEGRATION);
     }
@@ -33,9 +33,9 @@ public class IntegrationTests {
     @Test
     public void testRegistries() throws IOException {
         testFakeConfig();
-        Registry<RegistryObject> registry = QUIPT.registries().register("test", TestRegistryObject::new);
+        Registry<RegistryObject> registry = Registries.register("test", TestRegistryObject::new);
         registry.create("test");
-        System.out.println(QUIPT.registries().dump().toString(2));
+        System.out.println(Registries.dump().toString(2));
     }
 
     @Test
@@ -77,16 +77,4 @@ public class IntegrationTests {
         results.results();
     }
 
-    @Test
-    public void test(){
-        Quipt.INSTANCE.enable();
-        System.out.println("test");
-    }
-    @Test
-    public void testWebhooks() {
-//        QuiptIntegration testIntegration = TestUtils.getTestIntegration();
-//        testIntegration.webhooks().add("name", "id", "token");
-//        testIntegration.webhooks().save();
-
-    }
 }

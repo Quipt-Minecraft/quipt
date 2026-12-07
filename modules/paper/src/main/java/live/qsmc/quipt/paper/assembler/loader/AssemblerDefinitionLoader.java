@@ -2,6 +2,7 @@ package live.qsmc.quipt.paper.assembler.loader;
 
 import live.qsmc.quipt.core.Quipt;
 import live.qsmc.quipt.core.QuiptIntegration;
+import live.qsmc.quipt.core.data.registries.Registries;
 import live.qsmc.quipt.core.data.registries.Registry;
 import live.qsmc.quipt.paper.assembler.definition.AssemblerDefinition;
 import live.qsmc.quipt.paper.assembler.definition.Pool;
@@ -31,9 +32,9 @@ public class AssemblerDefinitionLoader {
 
     public AssemblerDefinitionLoader(QuiptIntegration integration) {
         this.roomParser = new RoomParser();
-        roomCache = Quipt.INSTANCE.registries().register(integration.name() + ":assembler_rooms", (id) -> null);
-        definitionCache = Quipt.INSTANCE.registries().register(integration.name() + ":assembler_definitions", (id) -> null);
-        poolCache = Quipt.INSTANCE.registries().register(integration.name() + ":assembler_pools", (id) -> null);
+        roomCache =     Registries.register(integration.name() + ":assembler_rooms", (id) -> null);
+        definitionCache = Registries.register(integration.name() + ":assembler_definitions", (id) -> null);
+        poolCache = Registries.register(integration.name() + ":assembler_pools", (id) -> null);
     }
 
     /**

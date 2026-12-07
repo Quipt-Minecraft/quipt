@@ -2,6 +2,7 @@ package live.qsmc.quipt.core.events;
 
 import live.qsmc.quipt.core.Quipt;
 import live.qsmc.quipt.core.QuiptIntegration;
+import live.qsmc.quipt.core.data.registries.Registries;
 import live.qsmc.quipt.core.data.registries.Registry;
 
 public class EventHandler {
@@ -13,7 +14,7 @@ public class EventHandler {
     }
 
     public EventHandler(QuiptIntegration integration, String key) {
-        listeners = Quipt.INSTANCE.registries().register(integration.name() + ":" + key + ":listeners", (a) -> null);
+        listeners = Registries.register(integration.name() + ":" + key + ":listeners", (a) -> null);
     }
 
     public void register(EventListener<?,?> listener) {

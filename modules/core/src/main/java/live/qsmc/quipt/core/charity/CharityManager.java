@@ -5,6 +5,7 @@ import live.qsmc.quipt.core.QuiptIntegration;
 import live.qsmc.quipt.core.charity.el.ExtraLifePlatform;
 import live.qsmc.quipt.core.charity.tiltify.TiltifyPlatform;
 import live.qsmc.quipt.core.charity.tiltify.old.TiltifyManager2;
+import live.qsmc.quipt.core.data.registries.Registries;
 import live.qsmc.quipt.core.data.registries.Registry;
 
 import java.util.Optional;
@@ -15,7 +16,7 @@ public class CharityManager {
     private final Registry<CharityInitializer> platforms;
 
     public CharityManager() {
-        platforms = Quipt.INSTANCE.registries().register("charity_platforms", (a) -> null);
+        platforms = Registries.register("charity_platforms", (a) -> null);
         platforms.register("tiltify", TiltifyPlatform::new);
         platforms.register("extralife", ExtraLifePlatform::new);
     }

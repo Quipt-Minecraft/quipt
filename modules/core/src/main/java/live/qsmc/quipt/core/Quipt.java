@@ -19,11 +19,7 @@ public class Quipt extends QuiptIntegration {
 
     public static final Quipt INSTANCE = new Quipt();
 
-    private final Registry<QuiptIntegration> integrationRegistry;
-    /**
-     * Registries instance for this integration
-     */
-    private Registries registries = null;
+    private Registry<QuiptIntegration> integrationRegistry;
 
     private QuiptServer server = null;
 
@@ -32,19 +28,9 @@ public class Quipt extends QuiptIntegration {
     private CharityManager charities = null;
 
     public Quipt(){
-        registries();
-        this.integrationRegistry = registries().register("integrations", (a) -> null);
-        this.integrationRegistry.register("core", this);
         enable();
     }
 
-    public Registries registries() {
-        if(registries == null){
-            logger().log("Registries", "Initializing Registries...");
-            registries = new Registries(this);
-        }
-        return registries;
-    }
 
     public QuiptServer server() {
         if(server == null){
@@ -82,6 +68,9 @@ public class Quipt extends QuiptIntegration {
 
     @Override
     public void enable() {
+        Registries.initialize(logger());
+        this.integrationRegistry = Registries.register("integrations", (a) -> null);
+        this.integrationRegistry.register("core", this);
         logger().log("Initialization", "Quipt enabled");
     }
 

@@ -9,6 +9,7 @@ import live.qsmc.quipt.core.config.Config;
 import live.qsmc.quipt.core.config.files.QuiptConfig;
 import live.qsmc.quipt.core.data.JsonSerializable;
 import live.qsmc.quipt.core.data.annotations.Nullable;
+import live.qsmc.quipt.core.data.registries.Registries;
 import live.qsmc.quipt.core.data.registries.Registry;
 import live.qsmc.quipt.core.data.registries.RegistryKey;
 import live.qsmc.quipt.core.utils.net.ApiResponse;
@@ -58,7 +59,7 @@ public class QuiptCommand<S, P> extends CommonCommand<S, P> {
     @SuppressWarnings("unchecked")
     public QuiptCommand(Command<S, P> command, MinecraftIntegration<?,?,?,?,?> integration) {
         super(command, integration);
-        SUB_COMMANDS = Quipt.INSTANCE.registries().register(String.valueOf(integration.identifier("quipt_sub_commands")), (a) -> null);
+        SUB_COMMANDS = Registries.register(String.valueOf(integration.identifier("quipt_sub_commands")), (a) -> null);
         register("list", ListSubCommand.class);
         register("help", HelpSubCommand.class);
         register("dump", DumpSubCommand.class);
@@ -291,8 +292,8 @@ public class QuiptCommand<S, P> extends CommonCommand<S, P> {
                     .executes(context -> {
                         QuiptConfig config = Quipt.INSTANCE.configs().config(QuiptConfig.class);
                         JSONObject dumpRoot = new JSONObject();
-                        for (RegistryKey registryKey : Quipt.INSTANCE.registries().keys()) {
-                            Registry<?> registry = Quipt.INSTANCE.registries().get(registryKey);
+                        for (RegistryKey registryKey : Registries.keys()) {
+                            Registry<?> registry = Registries.get(registryKey);
                             JSONObject dumpRegistry = new JSONObject();
                             for (String entryKey : registry.keys()) {
                                 if (registry.get(entryKey).isPresent()) {

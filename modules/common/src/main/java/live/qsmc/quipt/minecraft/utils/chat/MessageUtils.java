@@ -3,6 +3,7 @@ package live.qsmc.quipt.minecraft.utils.chat;
 import live.qsmc.quipt.core.Quipt;
 import live.qsmc.quipt.core.config.files.MessagesConfig;
 import live.qsmc.quipt.core.data.annotations.Nullable;
+import live.qsmc.quipt.core.data.registries.Registries;
 import live.qsmc.quipt.core.data.registries.Registry;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
@@ -24,7 +25,7 @@ public class MessageUtils {
     public static void init() {
         Quipt.INSTANCE.logger().log("Messages", "Initializing Messages...");
         config = Quipt.INSTANCE.configs().register(MessagesConfig.class);
-        placeholders = Quipt.INSTANCE.registries().register("placeholders", null);
+        placeholders = Registries.register("placeholders", null);
         createDefaultMessages();
         config.save();
 

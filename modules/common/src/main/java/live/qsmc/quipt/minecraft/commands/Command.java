@@ -7,6 +7,7 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import live.qsmc.quipt.core.Quipt;
+import live.qsmc.quipt.core.data.registries.Registries;
 import live.qsmc.quipt.core.data.registries.Registry;
 import live.qsmc.quipt.minecraft.MinecraftIntegration;
 import live.qsmc.quipt.minecraft.utils.chat.MessageUtils;
@@ -25,7 +26,7 @@ public abstract class Command<S, P> extends CommandData<S> {
 
     public Command(MinecraftIntegration<?,?,?,?,?> integration, String cmd) {
         super(integration, cmd);
-        this.permissions = Quipt.INSTANCE.registries().register(integration.id() + ":" + cmd + ":permissions", (a) -> null);
+        this.permissions = Registries.register(integration.id() + ":" + cmd + ":permissions", (a) -> null);
     }
 
     public abstract P permission(String id);

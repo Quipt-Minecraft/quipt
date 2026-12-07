@@ -4,6 +4,7 @@ import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import live.qsmc.quipt.core.Quipt;
 import live.qsmc.quipt.core.data.annotations.Nullable;
+import live.qsmc.quipt.core.data.registries.Registries;
 import live.qsmc.quipt.minecraft.commands.executors.QuiptCommand;
 import live.qsmc.quipt.minecraft.commands.executors.WebhookCommand;
 import live.qsmc.quipt.minecraft.config.files.ResourceConfig;
@@ -25,8 +26,6 @@ public class QuiptPaper extends QuiptPlugin {
     private ResourcePackHandler packHandler = null;
 
     private static QuiptPaper instance = null;
-
-    private AssemblerService assemblerService;
 
     @Nullable
     public static QuiptPaper instance() {
@@ -110,7 +109,7 @@ public class QuiptPaper extends QuiptPlugin {
 
         integration().logger().log("Paper", "QuiptPaper for Paper enabled!");
 
-        System.out.println(Quipt.INSTANCE.registries().dump().toString(2));
+        System.out.println(Registries.dump().toString(2));
     }
 
     @Override
@@ -118,19 +117,13 @@ public class QuiptPaper extends QuiptPlugin {
         new PaperCommandExecutor.Builder(new PaperCommonCommandExecutor<>(this, QuiptCommand.class, "quipt")).register();
         new PaperCommandExecutor.Builder(new PaperCommonCommandExecutor<>(this, WebhookCommand.class, "webhook")).register();
         new PaperCommandExecutor.Builder(new PartyCommand(this)).register();
-        assemblerService = new AssemblerService(this);
-        if (assemblerService != null) {
-            new PaperCommandExecutor.Builder(new AssemblerCommand(this, assemblerService)).register();
-        }
+        AssemblerService.initialize(this);
+        new PaperCommandExecutor.Builder(new AssemblerCommand(this)).register();
     }
 
     @Override
     public void listeners() {
 
-    }
-
-    public AssemblerService assembler() {
-        return assemblerService;
     }
 
     public ResourcePackHandler packHandler() {

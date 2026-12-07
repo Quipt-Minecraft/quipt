@@ -1,5 +1,6 @@
 package live.qsmc.quipt.paper.assembler;
 
+import live.qsmc.quipt.paper.QuiptPaper;
 import live.qsmc.quipt.paper.QuiptPlugin;
 import live.qsmc.quipt.paper.assembler.definition.AssemblerDefinition;
 import live.qsmc.quipt.paper.assembler.loader.AssemblerDefinitionLoader;
@@ -37,15 +38,19 @@ import java.util.function.Consumer;
 public class AssemblerService {
 
     private static final Logger log = LoggerFactory.getLogger(AssemblerService.class);
-    private final QuiptPlugin plugin;
-    private final AssemblerDefinitionLoader loader;
-    private final StructurePlacer placer;
+    private static QuiptPaper plugin;
+    private static AssemblerDefinitionLoader loader;
+    private static StructurePlacer placer;
 
-    public AssemblerService(QuiptPlugin plugin) {
-        this.plugin = plugin;
-        this.loader = new AssemblerDefinitionLoader(plugin.integration());
-        this.placer = new StructurePlacer(plugin);
+    //Utility Class
+    private AssemblerService(){
 
+    }
+
+    public static void initialize(QuiptPaper plugin) {
+        AssemblerService.plugin = plugin;
+        AssemblerService.loader = new AssemblerDefinitionLoader(plugin.integration());
+        AssemblerService.placer = new StructurePlacer(plugin);
         // Initial load
         reload();
     }
@@ -58,7 +63,7 @@ public class AssemblerService {
      * @param seed the random seed (0 for random)
      * @return a CompletableFuture with the assembly result
      */
-    public CompletableFuture<AssemblyResult> generate(String definitionId, int budget, long seed) {
+    public static CompletableFuture<AssemblyResult> generate(String definitionId, int budget, long seed) {
         CompletableFuture<AssemblyResult> future = new CompletableFuture<>();
 
         Optional<AssemblerDefinition> definitionOptional = loader.getDefinition(definitionId);
@@ -95,7 +100,7 @@ public class AssemblerService {
      * @return the written file, in the plugin's "assembler" data folder
      * @throws IOException if the file cannot be written
      */
-    public File render(AssemblyResult assembly) throws IOException {
+    public static File render(AssemblyResult assembly) throws IOException {
         File file = new File(plugin.getDataFolder(), "assembler/assembly_" + assembly.getSeed() + ".nbt");
         render(assembly, file);
         return file;
@@ -109,8 +114,8 @@ public class AssemblerService {
      * @param file the file to write
      * @throws IOException if the file cannot be written
      */
-    public void render(AssemblyResult assembly, File file) throws IOException {
-        StructureRenderer renderer = new StructureRenderer(this::loadTemplate, StructureRenderer::bukkitTransform);
+    public static void render(AssemblyResult assembly, File file) throws IOException {
+        StructureRenderer renderer = new StructureRenderer(AssemblerService::loadTemplate, StructureRenderer::bukkitTransform);
         Map<String, Object> nbt = renderer.render(assembly);
 
         File parent = file.getAbsoluteFile().getParentFile();
@@ -123,7 +128,7 @@ public class AssemblerService {
         log.info("Rendered {} pieces to {}", assembly.getPieceCount(), file.getAbsolutePath());
     }
 
-    private Map<String, Object> loadTemplate(String roomKey) {
+    private static Map<String, Object> loadTemplate(String roomKey) {
         NamespacedKey key = NamespacedKey.fromString(roomKey);
         if (key == null) {
             log.warn("Invalid room key: {}", roomKey);
@@ -144,7 +149,7 @@ public class AssemblerService {
         }
     }
 
-    public void place(CompletableFuture<AssemblyResult> future, Location location, Consumer<AssemblyResult> success, BiConsumer<AssemblyResult, Throwable> failure){
+    public static void place(CompletableFuture<AssemblyResult> future, Location location, Consumer<AssemblyResult> success, BiConsumer<AssemblyResult, Throwable> failure){
         future.whenComplete((result, error) -> {
                     if (error != null) {
                         failure.accept(result, error);
@@ -158,7 +163,7 @@ public class AssemblerService {
     /**
      * Reload all assembler definitions and rooms.
      */
-    public void reload() {
+    public static void reload() {
 
         loader.reload();
         log.info("Assembler definitions reloaded: {} definitions, {} template pools, {} rooms",
@@ -168,14 +173,14 @@ public class AssemblerService {
     /**
      * Get the loader for access to cached data.
      */
-    public AssemblerDefinitionLoader getLoader() {
+    public static AssemblerDefinitionLoader getLoader() {
         return loader;
     }
 
     /**
      * Log the dry run results.
      */
-    public void logDryRun(CompletableFuture<AssemblyResult> future, int budget, Consumer<AssemblyResult> success, BiConsumer<AssemblyResult, Throwable> failure) {
+    public static void logDryRun(CompletableFuture<AssemblyResult> future, int budget, Consumer<AssemblyResult> success, BiConsumer<AssemblyResult, Throwable> failure) {
 
         future.whenComplete((result, error) -> {
             if (error != null) {
