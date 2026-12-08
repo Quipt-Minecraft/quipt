@@ -1,11 +1,13 @@
 package live.qsmc.quipt.tests;
 
+import de.tr7zw.nbtapi.plugin.NBTAPI;
 import live.qsmc.quipt.core.Quipt;
 import live.qsmc.quipt.core.charity.el.ExtraLifePlatform;
 import live.qsmc.quipt.core.charity.tiltify.TiltifyPlatform;
 import live.qsmc.quipt.core.data.Metadata;
 import live.qsmc.quipt.paper.api.players.PaperPlayer;
 import live.qsmc.quipt.paper.api.players.PaperPlayers;
+import live.qsmc.quipt.paper.assembler.AssemblerService;
 import live.qsmc.quipt.tests.utils.QuiptPluginTest;
 import live.qsmc.quipt.tests.utils.QuiptTestHarness;
 import net.kyori.adventure.identity.Identity;
@@ -25,6 +27,7 @@ public class PaperMockServerTest {
 
     private Server server;
     private QuiptPluginTest plugin;
+    private NBTAPI nbtapi;
 
     private static final UUID uuid = UUID.fromString("c10946a5-3283-4ecd-9f64-77fc76ae577d");
 
@@ -39,6 +42,13 @@ public class PaperMockServerTest {
         if (plugin != null && plugin.isEnabled()) {
             plugin.onDisable();
         }
+    }
+
+
+    @Test
+    public void testAssemblerRenderer(){
+//        AssemblerService.initialize(plugin);
+//        AssemblerService.generate("lastlife:lastlife_dungeon", 25, 500);
     }
 
     @Test

@@ -244,7 +244,7 @@ public class QuiptCommand<S, P> extends CommonCommand<S, P> {
                             try {
                                 String access_token = StringArgumentType.getString(context, "access_token");
                                 HttpConfig httpConfig = HttpConfig.defaults(HttpHeaders.AUTHORIZATION_BEARER(access_token));
-                                String apiUrl = "https://api.qsmc.live/token/validate";
+                                String apiUrl = Quipt.INSTANCE.configs().config(QuiptConfig.class).api_url + "/token/validate";
                                 HttpResponse<String> responseRaw = NetworkUtils.get(httpConfig, apiUrl);
                                 ApiResponse<?> response = new ApiResponse<>(responseRaw);
                                 if (response.isFailure()) {
@@ -273,7 +273,7 @@ public class QuiptCommand<S, P> extends CommonCommand<S, P> {
                                     request.put("password", StringArgumentType.getString(context, "password"));
                                     request.put("email", StringArgumentType.getString(context, "email"));
                                     try {
-                                        HttpResponse<String> response = NetworkUtils.post(HttpConfig.defaults(), "https://api.qsmc.live/account/register", request);
+                                        HttpResponse<String> response = NetworkUtils.post(HttpConfig.defaults(), Quipt.INSTANCE.configs().config(QuiptConfig.class).api_url + "/account/register", request);
                                         JSONObject jsonResponse = new JSONObject(response.body());
 
                                         if (jsonResponse.has("error")) {
@@ -338,13 +338,15 @@ public class QuiptCommand<S, P> extends CommonCommand<S, P> {
         File file = new File(type + "_dump-" + System.currentTimeMillis() + ".json");
         try {
             Files.writeString(file.toPath(), data.toString(4), StandardOpenOption.CREATE_NEW);
-            NetworkUtils.upload(HttpConfig.defaults(HttpHeaders.AUTHORIZATION_BEARER(config.access_token)), "https://api.qsmc.live/files/upload?path=" + path, file);
+            NetworkUtils.upload(HttpConfig.defaults(HttpHeaders.AUTHORIZATION_BEARER(config.access_token)), config.api_url + "/files/upload?path=" + path, file);
         } catch (IOException | InterruptedException e) {
             throw new RuntimeException(e);
         }
 
 
-        String shareUrl = "https://api.qsmc.live/files/download" + path + file.getName();
+
+
+        String shareUrl = config.api_url + "/files/download" + path + file.getName();
         integration().logger().log("Dump", "Uploaded " + type + " dump to " + shareUrl);
         integration().logger().log("Dump", "Deleting local file: " + (file.delete() ? "success" : "failed"));
         return MessageUtils.get("quipt.dump.success", type.toString(), shareUrl);

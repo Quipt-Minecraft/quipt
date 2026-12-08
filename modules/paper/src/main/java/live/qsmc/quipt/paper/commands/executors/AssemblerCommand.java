@@ -13,6 +13,7 @@ import live.qsmc.quipt.paper.commands.PaperCommandExecutor;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
+import java.io.IOException;
 import java.util.concurrent.CompletableFuture;
 
 /**
@@ -93,6 +94,11 @@ public class AssemblerCommand extends PaperCommandExecutor {
 
         AssemblerService.logDryRun(AssemblerService.generate(id, budget, seed), budget,
                 (result) -> {
+                    try {
+                        AssemblerService.render(result);
+                    } catch (IOException e) {
+                        throw new RuntimeException(e);
+                    }
                     sender.sendMessage("Dry run complete: " + result.getPieceCount() + " pieces (cost: " + result.getTotalCost() + ")");
                     sender.sendMessage("Bounds: (" + result.getMinX() + "," + result.getMinY() + "," + result.getMinZ() + ") to (" +
                             result.getMaxX() + "," + result.getMaxY() + "," + result.getMaxZ() + ")");

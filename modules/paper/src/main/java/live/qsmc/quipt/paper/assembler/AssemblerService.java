@@ -38,7 +38,7 @@ import java.util.function.Consumer;
 public class AssemblerService {
 
     private static final Logger log = LoggerFactory.getLogger(AssemblerService.class);
-    private static QuiptPaper plugin;
+    private static QuiptPlugin plugin;
     private static AssemblerDefinitionLoader loader;
     private static StructurePlacer placer;
 
@@ -47,7 +47,7 @@ public class AssemblerService {
 
     }
 
-    public static void initialize(QuiptPaper plugin) {
+    public static void initialize(QuiptPlugin plugin) {
         AssemblerService.plugin = plugin;
         AssemblerService.loader = new AssemblerDefinitionLoader(plugin.integration());
         AssemblerService.placer = new StructurePlacer(plugin);

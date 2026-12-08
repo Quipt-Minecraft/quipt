@@ -26,6 +26,18 @@ repositories {
         name = "jitpack"
         url = "https://jitpack.io"
     }
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "Modrinth"
+                url = "https://api.modrinth.com/maven"
+            }
+        }
+        // forRepositories(fg.repository) // Uncomment when using ForgeGradle
+        filter {
+            includeGroup "maven.modrinth"
+        }
+    }
 }
 
 dependencies {
@@ -35,6 +47,7 @@ dependencies {
     testImplementation "org.mockito:mockito-core:$mockito_version"
     testImplementation "org.mockito:mockito-junit-jupiter:$mockito_version"
     testImplementation "ch.qos.logback:logback-classic:$logback_version"
+    testImplementation "maven.modrinth:nfGCP9fk:h7feK39u"
 
     testImplementation "io.papermc.paper:paper-api:${minecraft_version}.build.${paper_build_number}-${paper_build_channel}"
 

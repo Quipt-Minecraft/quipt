@@ -159,10 +159,13 @@ public class RoomParser {
             int size = (int) sizeMethod.invoke(paletteList);
             for (int i = 0; i < size; i++) {
                 Object entry = getMethod.invoke(paletteList, i);
-                String name = (String) getStringMethod.invoke(entry, "Name");
+                String nameKey = (boolean) hasKeyMethod.invoke(entry, "Name") ? "Name" : "id";
+                String name = (String) getStringMethod.invoke(entry, nameKey);
                 Map<String, String> properties = new HashMap<>();
-                if ((boolean) hasKeyMethod.invoke(entry, "Properties")) {
-                    Object props = getCompoundMethod.invoke(entry, "Properties");
+                String propertiesKey = (boolean) hasKeyMethod.invoke(entry, "Properties")
+                        ? "Properties" : "properties";
+                if ((boolean) hasKeyMethod.invoke(entry, propertiesKey)) {
+                    Object props = getCompoundMethod.invoke(entry, propertiesKey);
                     for (Object keyValue : (Iterable<?>) getKeysMethod.invoke(props)) {
                         String key = (String) keyValue;
                         properties.put(key, (String) getStringMethod.invoke(props, key));

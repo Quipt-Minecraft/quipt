@@ -196,12 +196,12 @@ public class StructureRenderer {
      * State transformer backed by the server's block data implementation.
      */
     public static Map<String, Object> bukkitTransform(Map<String, Object> state, Mirror mirror, StructureRotation rotation) {
-        Map<String, Object> properties = compound(state.get("Properties"));
+        Map<String, Object> properties = stateProperties(state);
         if ((mirror == Mirror.NONE && rotation == StructureRotation.NONE) || properties.isEmpty()) {
             return state;
         }
         try {
-            StringBuilder builder = new StringBuilder(String.valueOf(state.get("Name"))).append('[');
+            StringBuilder builder = new StringBuilder(stateName(state)).append('[');
             boolean first = true;
             for (Map.Entry<String, Object> property : properties.entrySet()) {
                 if (!first) {
@@ -213,9 +213,9 @@ public class StructureRenderer {
             BlockData data = Bukkit.createBlockData(builder.append(']').toString());
             data.mirror(mirror);
             data.rotate(rotation);
-            return parseState(data.getAsString());
+            return parseState(data.getAsString(), usesModernStateKeys(state));
         } catch (Exception e) {
-            log.warn("Failed to transform block state {}: {}", state.get("Name"), e.getMessage());
+            log.warn("Failed to transform block state {}: {}", stateName(state), e.getMessage());
             return state;
         }
     }
@@ -224,13 +224,19 @@ public class StructureRenderer {
      * Parse a block state string such as {@code minecraft:oak_stairs[facing=east,half=bottom]}.
      */
     static Map<String, Object> parseState(String blockData) {
+        return parseState(blockData, false);
+    }
+
+    static Map<String, Object> parseState(String blockData, boolean modern) {
         Map<String, Object> state = new LinkedHashMap<>();
+        String nameKey = modern ? "id" : "Name";
+        String propertiesKey = modern ? "properties" : "Properties";
         int bracket = blockData.indexOf('[');
         if (bracket < 0) {
-            state.put("Name", blockData);
+            state.put(nameKey, blockData);
             return state;
         }
-        state.put("Name", blockData.substring(0, bracket));
+        state.put(nameKey, blockData.substring(0, bracket));
         Map<String, Object> properties = new LinkedHashMap<>();
         for (String property : blockData.substring(bracket + 1, blockData.lastIndexOf(']')).split(",")) {
             int equals = property.indexOf('=');
@@ -239,13 +245,27 @@ public class StructureRenderer {
             }
         }
         if (!properties.isEmpty()) {
-            state.put("Properties", properties);
+            state.put(propertiesKey, properties);
         }
         return state;
     }
 
     private static String stateKey(Map<String, Object> state) {
-        return state.get("Name") + new TreeMap<>(compound(state.get("Properties"))).toString();
+        return stateName(state) + new TreeMap<>(stateProperties(state)).toString();
+    }
+
+    private static String stateName(Map<String, Object> state) {
+        Object name = state.containsKey("Name") ? state.get("Name") : state.get("id");
+        return String.valueOf(name);
+    }
+
+    private static Map<String, Object> stateProperties(Map<String, Object> state) {
+        Object properties = state.containsKey("Properties") ? state.get("Properties") : state.get("properties");
+        return compound(properties);
+    }
+
+    private static boolean usesModernStateKeys(Map<String, Object> state) {
+        return state.containsKey("id") || state.containsKey("properties");
     }
 
     private static List<?> palette(Map<String, Object> template) {

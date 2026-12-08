@@ -18,6 +18,9 @@ public class QuiptConfig extends Config {
     @ConfigValue
     public String access_token = "";
 
+    @ConfigValue
+    public String api_url = "https://api.qsmc.live";
+
 
     /**
      * Creates a new config file

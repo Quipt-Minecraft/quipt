@@ -9,6 +9,7 @@ import org.bukkit.inventory.ItemFactory;
 import org.bukkit.plugin.PluginDescriptionFile;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.ServicesManager;
+import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitScheduler;
 
 import java.io.File;
@@ -52,7 +53,7 @@ public class QuiptTestHarness {
     }
 
     @SuppressWarnings("unchecked")
-    public static <T extends QuiptPlugin> T loadAndEnable(Class<T> pluginClass) {
+    public static <T extends JavaPlugin> T loadAndEnable(Class<T> pluginClass) {
         getOrCreateServer();
         try {
             Field unsafeField = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
@@ -75,6 +76,7 @@ public class QuiptTestHarness {
             setField(plugin, "description", description);
             setField(plugin, "pluginMeta", description);
             setField(plugin, "configFile", new File(dataFolder, "config.yml"));
+            setField(plugin, "classLoader", pluginClass.getClassLoader());
 
             // Initialize and enable
             plugin.onEnable();
