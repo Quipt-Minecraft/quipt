@@ -76,14 +76,14 @@ public class ConfigMap<T extends ConfigObject> extends ConfigObject {
                     ConfigObject.Factory<T> factory = (ConfigObject.Factory<T>) integration().configs().factories().get(className);
 
                     if (factory == null) {
-                        integration().logger().error(integration().name() + "-ConfigMap", "No registered factory for class: " + className);
+                        integration().logger().error("ConfigMap", "No registered factory for class: " + className);
                         continue;
                     }
 
                     T t = factory.createFromJson(integration(), obj);
                     this.configMap.put(key, t);
                 } catch (Exception ex) {
-                    integration().logger().error(integration().name() + "-ConfigMap", "Error creating instance: " + ex.getMessage(), ex);
+                    integration().logger().error("ConfigMap", "Error creating instance: " + ex.getMessage(), ex);
                 }
             }
         }

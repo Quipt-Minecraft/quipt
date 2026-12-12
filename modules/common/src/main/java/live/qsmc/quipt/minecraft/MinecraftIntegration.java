@@ -76,9 +76,10 @@ public abstract class MinecraftIntegration<T, I, M extends PlayerManager<P, O>, 
     public PartyConfig parties(){
         if(parties == null){
             logger().log("Parties", "Initializing Party Handler...");
+            configs().factory(new GenericFactory<>(Party.class));
             if(configs().config(PartyConfig.class) == null){
-                logger().log("Parties", "Initializing Webhook Config...");
-                configs().factory(new GenericFactory<>(Party.class));
+                logger().log("Parties", "Initializing Party Config...");
+
             }
             parties = configs().register(PartyConfig.class);
 
