@@ -11,7 +11,7 @@ import org.json.JSONObject;
 
 import java.util.UUID;
 
-public abstract class MinecraftPlayer<A extends Audience> extends ConfigObject implements Audience {
+public abstract class MinecraftPlayer<A extends Audience> extends ConfigObject {
 
     public JSONObject metadata = new JSONObject();
 
@@ -40,14 +40,14 @@ public abstract class MinecraftPlayer<A extends Audience> extends ConfigObject i
     public abstract void teleport(MinecraftPlayer<A> target);
 
 
-    public Component name(){
-        return get(Identity.DISPLAY_NAME).orElse(Component.text(getName()));
-    }
+    public abstract Component name();
 
     public abstract String getName();
 
     public UUID uuid(){
-        return get(Identity.UUID).orElseThrow();
+        return UUID.fromString(id);
     }
+
+    public abstract void sendMessage(Component text);
 
 }

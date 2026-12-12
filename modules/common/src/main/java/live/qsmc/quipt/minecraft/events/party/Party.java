@@ -10,6 +10,7 @@ import live.qsmc.quipt.minecraft.config.files.PartyConfig;
 import live.qsmc.quipt.minecraft.utils.chat.MessageUtils;
 import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.identity.Identity;
+import net.kyori.adventure.text.Component;
 import org.json.JSONObject;
 
 import java.util.Optional;
@@ -52,7 +53,8 @@ public class Party extends ConfigObject {
 
         members.put(packet);
         config.save();
-        player.sendMessage(MessageUtils.get("quipt.party.join", this.id));
+        Component text = MessageUtils.get("quipt.party.join", this.id);
+        player.sendMessage(text);
     }
 
     public void leave(MinecraftPlayer<?> player) {

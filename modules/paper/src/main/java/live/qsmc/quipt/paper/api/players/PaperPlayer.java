@@ -1,6 +1,7 @@
 package live.qsmc.quipt.paper.api.players;
 
 import live.qsmc.quipt.minecraft.api.MinecraftPlayer;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
@@ -11,14 +12,20 @@ import java.util.UUID;
 public class PaperPlayer extends MinecraftPlayer<Player> {
 
     public long last_seen;
+
     /**
-     * @deprecated Use {@link #PaperPlayer(org.bukkit.entity.Player)} instead.
      * @param json Raw data
+     * @deprecated Use {@link #PaperPlayer(org.bukkit.entity.Player)} instead.
      */
     @Deprecated
     public PaperPlayer(JSONObject json) {
         super(json);
         super.metadata = json.optJSONObject("metadata", new JSONObject());
+    }
+
+    @Override
+    public Component name() {
+        return player().getPlayer().name();
     }
 
     @Override
@@ -45,6 +52,13 @@ public class PaperPlayer extends MinecraftPlayer<Player> {
         return UUID.fromString(id);
     }
 
+    @Override
+    public void sendMessage(Component text) {
+        Player player = player().getPlayer();
+        if (player != null)
+            player.sendMessage(text);
+    }
+
     public long lastSeen() {
         return last_seen;
     }
@@ -69,13 +83,14 @@ public class PaperPlayer extends MinecraftPlayer<Player> {
 //    }
 
     @Override
-    public void teleport(MinecraftPlayer target) {
+    public void teleport(MinecraftPlayer<Player> target) {
         //todo change return to TeleportRequest and set up Request system
-        player().getPlayer().teleport(((PaperPlayer) target).player().getPlayer());
+        Player player = player().getPlayer();
+        Player targetPlayer = ((PaperPlayer) target).player().getPlayer();
+        if (player != null && targetPlayer != null) {
+            player.teleport(targetPlayer);
+        }
     }
-
-
-
 
 
 }
