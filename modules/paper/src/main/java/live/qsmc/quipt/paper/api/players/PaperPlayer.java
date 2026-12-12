@@ -21,6 +21,11 @@ public class PaperPlayer extends MinecraftPlayer<Player> {
         super.metadata = json.optJSONObject("metadata", new JSONObject());
     }
 
+    @Override
+    public String getName() {
+        return player().getName();
+    }
+
     public PaperPlayer(org.bukkit.entity.Player player) {
         super(player.getUniqueId());
         this.last_seen = System.currentTimeMillis();

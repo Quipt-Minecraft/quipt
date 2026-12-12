@@ -67,6 +67,7 @@ public class ConfigMap<T extends ConfigObject> extends ConfigObject {
     }
 
 
+    @Override
     public void fromJson(JSONObject json) {
         for(String key : json.keySet()) {
             Object e = json.get(key);

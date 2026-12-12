@@ -44,9 +44,7 @@ public abstract class MinecraftPlayer<A extends Audience> extends ConfigObject i
         return get(Identity.DISPLAY_NAME).orElse(Component.text(getName()));
     }
 
-    public String getName() {
-        return null;
-    }
+    public abstract String getName();
 
     public UUID uuid(){
         return get(Identity.UUID).orElseThrow();

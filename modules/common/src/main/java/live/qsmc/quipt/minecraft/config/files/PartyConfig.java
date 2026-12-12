@@ -45,6 +45,7 @@ public class PartyConfig extends Config {
         if(parties.contains(name)) return get(name);
         JSONObject partyData = new JSONObject();
         partyData.put("id", name);
+        partyData.put("members", new JSONObject());
         Party party = new Party(integration(), partyData);
         parties.put(party);
         save();
@@ -56,11 +57,11 @@ public class PartyConfig extends Config {
         return parties.get(name);
     }
 
-    public Optional<Party> get(Audience player){
-        ConfigString packet = new ConfigString(integration(), player.get(Identity.UUID).orElseThrow().toString(), player.get(Identity.NAME).orElseThrow());
+    public Optional<Party> get(MinecraftPlayer<?> player){
+        ConfigString packet = new ConfigString(integration(), player.uuid().toString(), player.getName());
 
         for(Party party : parties.values()){
-            if(party.members.contains(packet)){
+            if(party.members().contains(packet)){
                 return Optional.of(party);
             }
         }

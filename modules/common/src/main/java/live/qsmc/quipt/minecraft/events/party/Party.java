@@ -17,7 +17,7 @@ import java.util.Optional;
 public class Party extends ConfigObject {
 
 
-    public ConfigMap<ConfigString> members;
+    private ConfigMap<ConfigString> members;
 
     public Party(QuiptIntegration integration, JSONObject json) {
         this(integration);
@@ -29,16 +29,22 @@ public class Party extends ConfigObject {
         members = new ConfigMap<>(integration);
     }
 
-    public MinecraftIntegration<?,?,?,?,?> integration() {
-        if(!(integration instanceof MinecraftIntegration))
+    public MinecraftIntegration<?, ?, ?, ?, ?> integration() {
+        if (!(integration instanceof MinecraftIntegration))
             throw new IllegalStateException("Integration is not a MinecraftIntegration");
-        return (MinecraftIntegration<?,?,?,?,?>) integration;
+        return (MinecraftIntegration<?, ?, ?, ?, ?>) integration;
+    }
+
+    public ConfigMap<ConfigString> members() {
+        return members;
     }
 
 
-    public void join(Audience player) {
+    public void join(MinecraftPlayer<?> player) {
 
-        ConfigString packet = new ConfigString(integration(), player.get(Identity.UUID).orElseThrow().toString(), player.get(Identity.NAME).orElseThrow());
+        ConfigString packet = new ConfigString(integration(),
+                player.uuid().toString(),
+                player.getName());
 
         PartyConfig config = integration().parties();
         Optional<Party> previousParty = config.get(player);
@@ -46,15 +52,31 @@ public class Party extends ConfigObject {
 
         members.put(packet);
         config.save();
-        player.sendMessage(MessageUtils.get("lastlife.party.join", this.id));
+        player.sendMessage(MessageUtils.get("quipt.party.join", this.id));
     }
 
-    public void leave(Audience player) {
-        ConfigString packet = new ConfigString(integration(), player.get(Identity.UUID).orElseThrow().toString(), player.get(Identity.NAME).orElseThrow());
+    public void leave(MinecraftPlayer<?> player) {
+        ConfigString packet = new ConfigString(integration(), player.uuid().toString(), player.getName());
 
         members.remove(packet);
         integration().parties().save();
-        player.sendMessage(MessageUtils.get("lastlife.party.leave", this.id));
+        player.sendMessage(MessageUtils.get("quipt.party.leave", this.id));
 
+    }
+
+    @Override
+    public JSONObject json() {
+        JSONObject json = super.json();
+        json.put("members", members.json());
+        return json;
+    }
+
+    @Override
+    public void fromJson(JSONObject json) {
+        super.fromJson(json);
+        if (members == null)
+            members = new ConfigMap<>(integration());
+        if (json.has("members"))
+            members.fromJson(json.getJSONObject("members"));
     }
 }

@@ -77,6 +77,7 @@ public class MessageUtils {
         String raw = get(key);
         for (int index = 0; index != replacements.length; index++) {
             String rawReplacement;
+            if(replacements[index] == null) continue;
             if (replacements[index] instanceof Component) rawReplacement = serialize((Component) replacements[index]);
             else rawReplacement = replacements[index].toString();
             raw = raw.replace("[" + index + "]", rawReplacement);

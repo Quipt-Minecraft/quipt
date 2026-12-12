@@ -59,7 +59,6 @@ public class PartyCommand extends PaperCommandExecutor {
 
 
 
-
                     return Command.SINGLE_SUCCESS;
 
                 })
