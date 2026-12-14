@@ -1,6 +1,7 @@
 plugins {
     id "com.gradleup.shadow"
     id "xyz.jpenilla.run-paper"
+    id "io.papermc.paperweight.userdev"
 }
 
 configurations {
@@ -51,7 +52,8 @@ dependencies {
 
     testImplementation "io.papermc.paper:paper-api:${minecraft_version}.build.${paper_build_number}-${paper_build_channel}"
 
-    compileOnly "io.papermc.paper:paper-api:${minecraft_version}.build.${paper_build_number}-${paper_build_channel}"
+//    compileOnly "io.papermc.paper:paper-api:${minecraft_version}.build.${paper_build_number}-${paper_build_channel}"
+    paperweight.paperDevBundle("${minecraft_version}.build.${paper_build_number}-${paper_build_channel}")
     implementation "org.json:json:$json_version"
 
     implementation "org.eclipse.jetty:jetty-server:$jetty_server_version"
@@ -61,6 +63,8 @@ dependencies {
     bundle project(":modules:common")
     bundle project(":modules:core")
     bundle project(":modules:bot")
+
+
 }
 
 publishing {

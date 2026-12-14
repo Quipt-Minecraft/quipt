@@ -1,14 +1,29 @@
 package live.qsmc.quipt.paper.assembler.placer;
 
+import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import live.qsmc.quipt.paper.QuiptPaper;
 import live.qsmc.quipt.paper.assembler.model.AssemblyResult;
 import live.qsmc.quipt.paper.assembler.model.PlacedPiece;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.JigsawBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.TagValueInput;
+import org.bukkit.*;
+import org.bukkit.block.data.BlockData;
 import org.bukkit.block.structure.Mirror;
 import org.bukkit.block.structure.StructureRotation;
-import org.bukkit.Bukkit;
-import org.bukkit.Chunk;
-import org.bukkit.Location;
-import org.bukkit.NamespacedKey;
-import org.bukkit.World;
+import org.bukkit.craftbukkit.CraftWorld;
+import org.bukkit.craftbukkit.block.CraftJigsaw;
+import org.bukkit.craftbukkit.util.CraftLocation;
+import org.bukkit.util.Vector;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -86,14 +101,16 @@ public class StructurePlacer {
             NamespacedKey key = new NamespacedKey(parts[0], parts[1]);
 
             // Load the structure
+
             org.bukkit.structure.Structure structure = manager.loadStructure(key);
             if (structure == null) {
                 log.warn("Failed to load structure: {}", piece.roomKey());
                 continue;
             }
 
+
             // Calculate placement location
-            Location location = piece.getLocation(world, origin);
+            Location location = piece.getLocation(origin);
 
             // Ensure chunk is loaded
             Chunk chunk = location.getChunk();
@@ -107,7 +124,25 @@ public class StructurePlacer {
 
             // Place the structure
             try {
-                structure.place(location, false, rotation, mirror, -1, 1.0f, random);
+
+                int palette = random.nextInt(structure.getPaletteCount());
+
+                structure.place(location, false, rotation, mirror, palette, 1.0f, random);
+
+                Bukkit.getScheduler().runTaskLater(QuiptPaper.instance(), () -> {
+                    for(Vector vec : piece.getOccupiedPositions()){
+                        Location loc = location.clone().add(vec);
+                        org.bukkit.block.Block block = world.getBlockAt(loc);
+                        if (block.getState() instanceof CraftJigsaw craftJigsaw) {
+                            try {
+                                innerJigsaw(craftJigsaw);
+                            } catch (CommandSyntaxException e) {
+                                throw new RuntimeException(e);
+                            }
+                        }
+                    }
+                }, 5 * 20);
+
             } catch (Exception e) {
                 log.error("Failed to place structure {} at ({}, {}, {}): {}",
                         piece.roomKey(), location.getX(), location.getY(), location.getZ(),
@@ -126,6 +161,37 @@ public class StructurePlacer {
             // All pieces placed
             log.info("Finished placing {} pieces", pieces.size());
             future.complete(result);
+        }
+    }
+
+    public void innerJigsaw(CraftJigsaw craftJigsaw) throws CommandSyntaxException {
+        JigsawBlockEntity jigsaw = craftJigsaw.getBlockEntity();
+        String rawBlockData = jigsaw.getFinalState();
+        Location location = craftJigsaw.getLocation();
+
+        ServerLevel level = ((CraftWorld) location.getWorld()).getHandle();
+        BlockPos pos = CraftLocation.toBlockPos(location);
+
+        // 1. Parse "id[properties]{nbt}"
+        StringReader reader = new StringReader(rawBlockData);
+        BlockStateParser.BlockResult result = BlockStateParser.parseForBlock(
+                level.registryAccess().lookupOrThrow(Registries.BLOCK), reader, true);
+        if (reader.canRead()) {
+            throw new IllegalArgumentException("Trailing data: " + reader.getRemaining());
+        }
+
+        // 2. Place the block, which creates the block entity if it has one
+        BlockState state = result.blockState(); // NMS BlockState, not Bukkit's
+        level.setBlock(pos, state, Block.UPDATE_CLIENTS);
+
+        // 3. Apply the NBT, if there was any
+        CompoundTag nbt = result.nbt();
+        BlockEntity blockEntity = level.getBlockEntity(pos);
+        if (nbt != null && blockEntity != null) {
+            blockEntity.loadWithComponents(
+                    TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), nbt));
+            blockEntity.setChanged();
+            level.sendBlockUpdated(pos, state, state, Block.UPDATE_CLIENTS);
         }
     }
 }

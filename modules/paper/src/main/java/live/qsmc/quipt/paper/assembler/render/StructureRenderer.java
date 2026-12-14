@@ -68,7 +68,7 @@ public class StructureRenderer {
 
             Mirror mirror = piece.mirror();
             StructureRotation rotation = piece.rotation();
-            Location placement = piece.getLocation(null, new Location(null, 0, 0, 0));
+            Location placement = piece.getLocation(new Location(null, 0, 0, 0));
             int originX = placement.getBlockX() - assembly.getMinX();
             int originY = placement.getBlockY() - assembly.getMinY();
             int originZ = placement.getBlockZ() - assembly.getMinZ();

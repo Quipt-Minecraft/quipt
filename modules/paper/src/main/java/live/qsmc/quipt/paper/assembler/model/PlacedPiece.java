@@ -1,9 +1,14 @@
 package live.qsmc.quipt.paper.assembler.model;
 
+import net.minecraft.world.phys.Vec3;
 import org.bukkit.block.structure.Mirror;
 import org.bukkit.block.structure.StructureRotation;
 import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.util.Vector;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Represents a placed piece in the assembly plan.
@@ -15,14 +20,26 @@ public record PlacedPiece(String roomKey, int worldX, int worldY, int worldZ, St
     /**
      * Get the world location for placing this piece.
      */
-    public Location getLocation(World world, Location origin) {
+    public Location getLocation(Location origin) {
         int[] placementOffset = placementOffset();
         return new Location(
-                world,
+                origin.getWorld(),
                 origin.getX() + worldX + placementOffset[0],
                 origin.getY() + worldY,
                 origin.getZ() + worldZ + placementOffset[1]
         );
+    }
+
+    public List<Vector> getOccupiedPositions() {
+        List<Vector> positions = new ArrayList<>();
+        for(int x = 0; x < width; x++) {
+            for(int y = 0; y < height; y++) {
+                for(int z = 0; z < length; z++) {
+                    positions.add(new Vector(x,y,z));
+                }
+            }
+        }
+        return positions;
     }
 
     private int[] placementOffset() {
