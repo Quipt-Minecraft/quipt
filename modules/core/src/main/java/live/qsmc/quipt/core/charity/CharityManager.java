@@ -16,7 +16,7 @@ public class CharityManager {
     private final Registry<CharityInitializer> platforms;
 
     public CharityManager() {
-        platforms = Registries.register("charity_platforms", (a) -> null);
+        platforms = Registries.register("charity_platforms", (k,v) -> null);
         platforms.register("tiltify", TiltifyPlatform::new);
         platforms.register("extralife", ExtraLifePlatform::new);
     }

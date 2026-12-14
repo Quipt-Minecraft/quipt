@@ -16,7 +16,7 @@ public class Setting extends ConfigObject {
         this.value = defaultValue;
         Registry<ConfigObject> registry;
         if(Registries.key("settings") == null) {
-            registry = Registries.register("settings", (a) -> null);
+            registry = Registries.register("settings", (k,v) -> new ConfigObject(integration,k,v));
         } else registry = Registries.get(Registries.key("settings"), ConfigObject.class);
         if(registry.get(id).isPresent()) throw new IllegalArgumentException("Setting ID already exists");
         registry.register(id, defaultValue);

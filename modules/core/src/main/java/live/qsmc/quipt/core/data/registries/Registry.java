@@ -1,5 +1,8 @@
 package live.qsmc.quipt.core.data.registries;
 
+import live.qsmc.quipt.core.data.MapFunction;
+import org.json.JSONObject;
+
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.*;
@@ -25,12 +28,12 @@ public class Registry<T> {
     private final RegistryKey key;
 
 
-    private final Function<String, T> defaultSupplier;
+    private final MapFunction<String, JSONObject, T> defaultSupplier;
 
     /**
      * Constructs a new Registry for the specified type.
      */
-    public Registry(RegistryKey key, Function<String, T> defaultSupplier) {
+    public Registry(RegistryKey key, MapFunction<String, JSONObject, T> defaultSupplier) {
         this.key = key;
         this.defaultSupplier = defaultSupplier;
     }
@@ -147,8 +150,8 @@ public class Registry<T> {
         return registry.keySet();
     }
 
-    public void create(String id) {
-        registry.put(id, defaultSupplier.apply(id));
+    public void create(String key, JSONObject value) {
+        registry.put(key, defaultSupplier.apply(key, value));
     }
 
     public class RegistryFunction implements Function<String, T> {

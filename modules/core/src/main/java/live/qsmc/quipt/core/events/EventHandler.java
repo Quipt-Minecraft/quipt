@@ -14,7 +14,7 @@ public class EventHandler {
     }
 
     public EventHandler(QuiptIntegration integration, String key) {
-        listeners = Registries.register(integration.name() + ":" + key + ":listeners", (a) -> null);
+        listeners = Registries.register(integration.name() + ":" + key + ":listeners", (k,v) -> null);
     }
 
     public void register(EventListener<?,?> listener) {

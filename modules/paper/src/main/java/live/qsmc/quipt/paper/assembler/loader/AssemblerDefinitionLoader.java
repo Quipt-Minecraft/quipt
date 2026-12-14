@@ -32,9 +32,9 @@ public class AssemblerDefinitionLoader {
 
     public AssemblerDefinitionLoader(QuiptIntegration integration) {
         this.roomParser = new RoomParser();
-        roomCache =     Registries.register(integration.name() + ":assembler_rooms", (id) -> null);
-        definitionCache = Registries.register(integration.name() + ":assembler_definitions", (id) -> null);
-        poolCache = Registries.register(integration.name() + ":assembler_pools", (id) -> null);
+        roomCache =     Registries.register(integration.name() + ":assembler_rooms", (id, value) -> null);
+        definitionCache = Registries.register(integration.name() + ":assembler_definitions", (id, value) -> null);
+        poolCache = Registries.register(integration.name() + ":assembler_pools", (id, value) -> null);
     }
 
     /**

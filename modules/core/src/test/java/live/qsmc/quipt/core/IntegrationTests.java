@@ -8,6 +8,7 @@ import live.qsmc.quipt.core.events.*;
 import live.qsmc.quipt.core.data.registries.RegistryObject;
 import live.qsmc.quipt.core.utils.TestRegistryObject;
 import live.qsmc.quipt.core.utils.TestUtils;
+import org.json.JSONObject;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -34,7 +35,7 @@ public class IntegrationTests {
     public void testRegistries() throws IOException {
         testFakeConfig();
         Registry<RegistryObject> registry = Registries.register("test", TestRegistryObject::new);
-        registry.create("test");
+        registry.create("test", new JSONObject().put("text", "test"));
         System.out.println(Registries.dump().toString(2));
     }
 

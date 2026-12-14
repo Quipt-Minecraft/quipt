@@ -3,6 +3,7 @@ package live.qsmc.quipt.core.data.registries;
 import live.qsmc.quipt.core.Quipt;
 import live.qsmc.quipt.core.QuiptIntegration;
 import live.qsmc.quipt.core.data.JsonSerializable;
+import live.qsmc.quipt.core.data.MapFunction;
 import org.json.JSONObject;
 
 import java.util.Collection;
@@ -26,7 +27,7 @@ public class Registries {
     }
 
 
-    public static <T> Registry<T> register(String key, Function<String, T> defaultSupplier) {
+    public static <T> Registry<T> register(String key, MapFunction<String, JSONObject, T> defaultSupplier) {
         if (keys.containsKey(key)) throw new IllegalArgumentException("Key already registered: " + key);
         RegistryKey registryKey = new RegistryKey(key);
         keys.put(key, registryKey);

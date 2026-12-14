@@ -6,7 +6,7 @@ import org.json.JSONObject;
 
 import java.lang.reflect.InvocationTargetException;
 
-public abstract class ConfigObject implements JsonSerializable {
+public class ConfigObject implements JsonSerializable {
 
     public String id;
     public String className;
@@ -15,6 +15,12 @@ public abstract class ConfigObject implements JsonSerializable {
     public ConfigObject(QuiptIntegration integration) {
         this.integration = integration;
         this.className = getClass().getName();
+    }
+
+    public ConfigObject(QuiptIntegration integration, String id, JSONObject json) {
+        this.integration = integration;
+        this.id = id;
+        fromJson(json);
     }
 
     public ConfigObject(QuiptIntegration integration, JSONObject json) {

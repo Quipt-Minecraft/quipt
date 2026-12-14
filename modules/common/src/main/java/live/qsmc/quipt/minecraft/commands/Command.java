@@ -26,7 +26,7 @@ public abstract class Command<S, P> extends CommandData<S> {
 
     public Command(MinecraftIntegration<?,?,?,?,?> integration, String cmd) {
         super(integration, cmd);
-        this.permissions = Registries.register(integration.id() + ":" + cmd + ":permissions", (a) -> null);
+        this.permissions = Registries.register(integration.id() + ":" + cmd + ":permissions", (k,v) -> null);
     }
 
     public abstract P permission(String id);

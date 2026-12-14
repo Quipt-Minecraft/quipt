@@ -69,7 +69,7 @@ public class Quipt extends QuiptIntegration {
     @Override
     public void enable() {
         Registries.initialize(logger());
-        this.integrationRegistry = Registries.register("integrations", (a) -> null);
+        this.integrationRegistry = Registries.register("integrations", (k,v) -> null);
         this.integrationRegistry.register("core", this);
         logger().log("Initialization", "Quipt enabled");
     }
