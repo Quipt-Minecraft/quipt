@@ -238,22 +238,18 @@ public class QuiptCommand<S, P> extends CommonCommand<S, P> {
                     .executes(context -> command().showUsage(context, command().permission(4)))
                     .then(builder.argument("access_token", StringArgumentType.string())
                         .executes(context -> {
-                            try {
-                                String access_token = StringArgumentType.getString(context, "access_token");
-                                HttpConfig httpConfig = HttpConfig.defaults(HttpHeaders.AUTHORIZATION_BEARER(access_token));
-                                String apiUrl = Quipt.INSTANCE.configs().config(QuiptConfig.class).api_url + "/token/validate";
-                                HttpResponse<String> responseRaw = NetworkUtils.get(httpConfig, apiUrl);
-                                ApiResponse<?> response = new ApiResponse<>(responseRaw);
-                                if (response.isFailure()) {
-                                    return command().logError(context, "Invalid access token");
-                                }
-                                QuiptConfig config = Quipt.INSTANCE.configs().config(QuiptConfig.class);
-                                config.access_token = access_token;
-                                config.save();
-                                return command().logSuccess(context, "Access token is valid and has been saved.");
-                            } catch (FileNotFoundException e) {
-                                throw new RuntimeException(e);
+                            String access_token = StringArgumentType.getString(context, "access_token");
+                            HttpConfig httpConfig = HttpConfig.defaults(HttpHeaders.AUTHORIZATION_BEARER(access_token));
+                            String apiUrl = Quipt.INSTANCE.configs().config(QuiptConfig.class).api_url + "/token/validate";
+                            HttpResponse<String> responseRaw = NetworkUtils.get(httpConfig, apiUrl);
+                            ApiResponse<?> response = new ApiResponse<>(responseRaw);
+                            if (response.isFailure()) {
+                                return command().logError(context, "Invalid access token");
                             }
+                            QuiptConfig config = Quipt.INSTANCE.configs().config(QuiptConfig.class);
+                            config.access_token = access_token;
+                            config.save();
+                            return command().logSuccess(context, "Access token is valid and has been saved.");
 
                         })))
                 .then(builder.literal("register")
@@ -389,50 +385,46 @@ public class QuiptCommand<S, P> extends CommonCommand<S, P> {
         if ((continuationToken != null) || now - lastUpdate > TimeUnit.MILLISECONDS.convert(2, TimeUnit.SECONDS)) {
             lastUpdate = now;
 //            if (continuationToken == null) versions.clear();
+            HttpResponse<String> rawResponse = NetworkUtils.get(HttpConfig.DEFAULTS, repoUrl + version + "/search" + (continuationToken == null ? "" : "?continuationToken=" + continuationToken));
+            if(rawResponse.body().isEmpty()){
+                integration().logger().error("Update","Failed to fetch update information: Empty response from repository");
+                return;
+            }
             try {
-                HttpResponse<String> rawResponse = NetworkUtils.get(HttpConfig.DEFAULTS, repoUrl + version + "/search" + (continuationToken == null ? "" : "?continuationToken=" + continuationToken));
-                if(rawResponse.body().isEmpty()){
-                    integration().logger().error("Update","Failed to fetch update information: Empty response from repository");
-                    return;
-                }
-                try {
-                    JSONObject json = new JSONObject(rawResponse.body());
-                    JSONArray items = json.getJSONArray("items");
-                    for (Object o : items) {
-                        if (!(o instanceof JSONObject item)) continue;
-                        if (!item.getString("format").equals("maven2")) continue;
-                        String repo = item.getString("repository");
-                        String name = item.getString("name");
-                        String version = item.getString("version");
-                        String group = item.getString("group");
-                        if (!versions.containsKey(repo))
-                            versions.put(repo, new HashMap<>());
-                        if (!versions.get(repo).containsKey(group))
-                            versions.get(repo).put(group, new HashMap<>());
-                        if (!versions.get(repo).get(group).containsKey(name))
-                            versions.get(repo).get(group).put(name, new HashMap<>());
-                        if (!versions.get(repo).get(group).get(name).containsKey(version))
-                            versions.get(repo).get(group).get(name).put(version, new ArrayList<>());
-                        if (item.has("assets")) {
-                            JSONArray assets = item.getJSONArray("assets");
-                            for (Object a : assets) {
-                                if (!(a instanceof JSONObject asset)) continue;
-                                JSONObject mavenData = asset.getJSONObject("maven2");
-                                if (!mavenData.getString("extension").equals("jar")) continue;
-                                String artifact = mavenData.getString("artifactId") + "-" + mavenData.getString("version");
-                                String downloadUrl = asset.getString("downloadUrl");
-                                versions.get(repo).get(group).get(name).get(version).add(new VersionData(artifact, downloadUrl));
-                            }
+                JSONObject json = new JSONObject(rawResponse.body());
+                JSONArray items = json.getJSONArray("items");
+                for (Object o : items) {
+                    if (!(o instanceof JSONObject item)) continue;
+                    if (!item.getString("format").equals("maven2")) continue;
+                    String repo = item.getString("repository");
+                    String name = item.getString("name");
+                    String version = item.getString("version");
+                    String group = item.getString("group");
+                    if (!versions.containsKey(repo))
+                        versions.put(repo, new HashMap<>());
+                    if (!versions.get(repo).containsKey(group))
+                        versions.get(repo).put(group, new HashMap<>());
+                    if (!versions.get(repo).get(group).containsKey(name))
+                        versions.get(repo).get(group).put(name, new HashMap<>());
+                    if (!versions.get(repo).get(group).get(name).containsKey(version))
+                        versions.get(repo).get(group).get(name).put(version, new ArrayList<>());
+                    if (item.has("assets")) {
+                        JSONArray assets = item.getJSONArray("assets");
+                        for (Object a : assets) {
+                            if (!(a instanceof JSONObject asset)) continue;
+                            JSONObject mavenData = asset.getJSONObject("maven2");
+                            if (!mavenData.getString("extension").equals("jar")) continue;
+                            String artifact = mavenData.getString("artifactId") + "-" + mavenData.getString("version");
+                            String downloadUrl = asset.getString("downloadUrl");
+                            versions.get(repo).get(group).get(name).get(version).add(new VersionData(artifact, downloadUrl));
                         }
                     }
-                    if (json.has("continuationToken") && json.get("continuationToken") != null) {
-                        checkUpdate(json.get("continuationToken"));
-                    }
-                } catch (Exception e) {
-                    System.out.println(rawResponse.body());
                 }
-            } catch (FileNotFoundException e) {
-                throw new RuntimeException(e);
+                if (json.has("continuationToken") && json.get("continuationToken") != null) {
+                    checkUpdate(json.get("continuationToken"));
+                }
+            } catch (Exception e) {
+                System.out.println(rawResponse.body());
             }
         }
     }
