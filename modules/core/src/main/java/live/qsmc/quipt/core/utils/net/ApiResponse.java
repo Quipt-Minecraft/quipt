@@ -9,6 +9,7 @@ public class ApiResponse<T> implements JsonSerializable {
 
     public Status status;
     public T data;
+    public String etag;
 
     public ApiResponse(HttpResponse<?> response) {
         if(response == null)
@@ -24,11 +25,13 @@ public class ApiResponse<T> implements JsonSerializable {
         if(json.has("data"))
             data = (T) json.get("data");
         else data = null;
+        etag = response.headers().firstValue("etag").orElse("");
     }
 
     public ApiResponse(Status status, T data) {
         this.status = status;
         this.data = data;
+        this.etag = "";
     }
 
     public Status status(){
@@ -37,6 +40,10 @@ public class ApiResponse<T> implements JsonSerializable {
 
     public T data(){
         return data;
+    }
+
+    public String etag(){
+        return etag;
     }
 
 

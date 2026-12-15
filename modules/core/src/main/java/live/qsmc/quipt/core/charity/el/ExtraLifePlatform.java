@@ -8,6 +8,7 @@ import live.qsmc.quipt.core.charity.ProcessResult;
 import live.qsmc.quipt.core.charity.event.DonationUpdateEvent;
 import live.qsmc.quipt.core.config.files.ExtraLifeConfig;
 import live.qsmc.quipt.core.heartbeat.flutter.Flutter;
+import live.qsmc.quipt.core.utils.net.ApiResponse;
 import live.qsmc.quipt.core.utils.net.HttpConfig;
 import live.qsmc.quipt.core.utils.net.HttpHeaders;
 import live.qsmc.quipt.core.utils.net.NetworkUtils;
@@ -23,25 +24,26 @@ import java.util.List;
 import static live.qsmc.quipt.core.charity.ProcessResult.Type.INVALID;
 import static live.qsmc.quipt.core.charity.ProcessResult.Type.SUCCESS;
 
-public class ExtraLifePlatform extends CharityPlatform<ExtraLifeDonation, ExtraLifeConfig> implements Flutter  {
+public class ExtraLifePlatform extends CharityPlatform<ExtraLifeDonation, ExtraLifeConfig> implements Flutter {
 
     public static final int MAX_LIMIT = 100;
 
-    private final HttpConfig GET;
     private long LAST_HEARTBEAT = 0;
     private int offset = 0;
+    private ExtraLifeClient client;
 
     public ExtraLifePlatform(QuiptIntegration integration) {
         super(integration, "extralife", "Extra Life", ExtraLifeDonation.class, ExtraLifeConfig.class);
-
-
-
-        GET = HttpConfig.defaults(HttpHeaders.ETAG(config().etag));
-        if(config().team_id == 0)
+        if (config().team_id == 0)
             return;
+        this.client = new ExtraLifeClient(config());
         integration().heartbeat().flutter(this);
         Quipt.INSTANCE.logger().log("ExtraLifeFlutter", "Initialized");
 
+    }
+
+    public ExtraLifeClient client(){
+        return client;
     }
 
     @Override
@@ -50,51 +52,39 @@ public class ExtraLifePlatform extends CharityPlatform<ExtraLifeDonation, ExtraL
         if (now - LAST_HEARTBEAT >= config().seconds_per_check * 1000L) {
             LAST_HEARTBEAT = now;
 
-            try {
-                HttpResponse<String> response = NetworkUtils.get(GET, config().api_endpoint + "teams/" + config().team_id);
-                if (response.statusCode() != 200 && response.statusCode() != 304) {
 
-                    Quipt.INSTANCE.logger().log("DonationFlutter", "Failed to fetch team data: " + response.statusCode() + " - " + response.body());
-                    return true;
-                }
-                if (response.statusCode() == 304 && offset <= 0) {
-                    Quipt.INSTANCE.logger().log("ExtraLifeFlutter", "No new donations available. Continuing...");
-                    return true; // No new donations continue running
-                }
-                String etag = response.headers().firstValue("etag").orElse("");
-                if (!etag.equals(config().etag) || offset > 0) {
-                    config().etag = etag;
-                    JSONObject teamData = new JSONObject(response.body());
-                    int allDonations = teamData.getInt("numDonations");
-                    if (config().donations < allDonations) {
-                        int diff = allDonations - config().donations;
-                        Quipt.INSTANCE.logger().log("DonationFlutter", "New donations available: " + (diff));
-                        if (diff > MAX_LIMIT) {
-                            Quipt.INSTANCE.logger().log("DonationFlutter", "Too many new donations (" + diff + "), limiting to " + MAX_LIMIT);
-                            if (offset != diff - MAX_LIMIT) offset = offset + (diff - MAX_LIMIT);
-                            diff = MAX_LIMIT;
-                        }
-
-                        sync(diff);
+            ApiResponse<ExtraLifeClient.Team> response = client.team();
+            String etag = response.etag();
+            if (response.status().equals(ApiResponse.Status.WARNING) && offset <= 0) {
+                Quipt.INSTANCE.logger().log("ExtraLifeFlutter", "No new donations available. Continuing...");
+                return true; // No new donations continue running
+            }
+            if (!etag.equals(config().etag) || offset > 0) {
+                config().etag = etag;
+                ExtraLifeClient.Team team = response.data();
+                int allDonations = team.numDonations;
+                if (config().donations < allDonations) {
+                    int diff = allDonations - config().donations;
+                    Quipt.INSTANCE.logger().log("DonationFlutter", "New donations available: " + (diff));
+                    if (diff > MAX_LIMIT) {
+                        Quipt.INSTANCE.logger().log("DonationFlutter", "Too many new donations (" + diff + "), limiting to " + MAX_LIMIT);
+                        if (offset != diff - MAX_LIMIT) offset = offset + (diff - MAX_LIMIT);
+                        diff = MAX_LIMIT;
                     }
+
+                    sync(diff);
                 }
-            } catch (Exception e) {
-                throw new RuntimeException(e);
             }
         }
         return true; // Continue running
     }
 
-    private void sync(int diff) throws FileNotFoundException {
+    private void sync(int diff) {
 
-        String url = config().api_endpoint + "teams/" + config().team_id + "/donations?limit=" + (diff) + (offset > 0 ? "&offset=" + (offset + 1) : "");
-        HttpResponse<String> donationsResponse = NetworkUtils.get(NetworkUtils.DEFAULT, url);
-        if (donationsResponse.statusCode() != 200 && donationsResponse.statusCode() != 304) {
-            Quipt.INSTANCE.logger().log("DonationFlutter", "Failed to fetch donations: " + donationsResponse.statusCode() + " - " + donationsResponse.body());
-            return;
-        }
 
-        JSONArray donationsArray = new JSONArray(donationsResponse.body());
+//        new JSONArray(donationsResponse.body());
+        if (client.donations(offset, diff) == null) return;
+        JSONArray donationsArray = client.donations(offset, diff).data;
 //        JSONArray embedArray = new JSONArray();
         final int preOffset = offset;
         List<ProcessResult<ExtraLifeDonation>> results = new ArrayList<>();
@@ -151,7 +141,7 @@ public class ExtraLifePlatform extends CharityPlatform<ExtraLifeDonation, ExtraL
 
     @Override
     public ProcessResult<ExtraLifeDonation> process(ExtraLifeDonation donation) {
-        if(config().processed(donation)) {
+        if (config().processed(donation)) {
             Quipt.INSTANCE.logger().warn("DonationFlutter", "Skipping already processed donation: " + donation.donationID);
             return new ProcessResult<>(INVALID, donation);
         }

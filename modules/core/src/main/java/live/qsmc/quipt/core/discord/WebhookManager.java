@@ -155,10 +155,6 @@ public class WebhookManager extends Config {
 
     public HttpResponse<String> delete(Webhook hook, String messageId){
 
-        try {
-            return NetworkUtils.request(HttpConfig.defaults(HttpHeaders.CONTENT_TYPE("application/json")), hook.url() + "/messages/" + messageId, HttpMethod.DELETE, null, HttpResponse.BodyHandlers.ofString());
-        } catch (FileNotFoundException e) {
-            throw new RuntimeException(e);
-        }
+        return NetworkUtils.request(HttpConfig.defaults(HttpHeaders.CONTENT_TYPE("application/json")), hook.url() + "/messages/" + messageId, HttpMethod.DELETE, null, HttpResponse.BodyHandlers.ofString());
     }
 }

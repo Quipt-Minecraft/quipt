@@ -1,5 +1,7 @@
 package live.qsmc.quipt.core;
 
+import live.qsmc.quipt.core.charity.el.ExtraLifeParticipant;
+import live.qsmc.quipt.core.charity.el.ExtraLifePlatform;
 import live.qsmc.quipt.core.config.Config;
 import live.qsmc.quipt.core.config.ConfigTemplate;
 import live.qsmc.quipt.core.data.registries.Registries;
@@ -8,6 +10,7 @@ import live.qsmc.quipt.core.events.*;
 import live.qsmc.quipt.core.data.registries.RegistryObject;
 import live.qsmc.quipt.core.utils.TestRegistryObject;
 import live.qsmc.quipt.core.utils.TestUtils;
+import live.qsmc.quipt.core.utils.net.ApiResponse;
 import org.json.JSONObject;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -15,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import java.io.File;
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -58,13 +62,17 @@ public class IntegrationTests {
         TEST_INTEGRATION.configs().register(config);
     }
 
-//    @Test
-//    public void testLastLife() throws InterruptedException {
-//        ExtraLifePlatform charity = QUIPT.charities().initialize(TEST_INTEGRATION, "extralife", ExtraLifePlatform.class);
-//        Thread.sleep(5000L);
-//        charity.config().save();
+    @Test
+    public void testLastLife() throws InterruptedException {
+        ExtraLifePlatform charity = QUIPT.charities().initialize(TEST_INTEGRATION, "extralife", ExtraLifePlatform.class);
+        Thread.sleep(5000L);
+        charity.config().save();
+        ApiResponse<List<ExtraLifeParticipant>> participants = charity.client().participants();
+        for (ExtraLifeParticipant participant : participants.data()) {
+            System.out.println(participant.displayName);
+        }
 //        assertFalse(charity.config().processed.isEmpty());
-//    }
+    }
 
     @Test
     public void testEvents(){

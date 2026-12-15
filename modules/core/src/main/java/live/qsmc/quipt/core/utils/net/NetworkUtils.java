@@ -53,7 +53,7 @@ public class NetworkUtils {
      * @return the completed HTTP response with a String body
      * @throws RuntimeException if the request fails or is interrupted
      */
-    public static HttpResponse<String> get(HttpConfig config, String url) throws FileNotFoundException {
+    public static HttpResponse<String> get(HttpConfig config, String url)  {
         return get(config, url, HttpResponse.BodyHandlers.ofString());
     }
 
@@ -72,7 +72,7 @@ public class NetworkUtils {
      * @return the completed HTTP response with a body of type {@code T}
      * @throws RuntimeException if the request fails or is interrupted
      */
-    public static <T> HttpResponse<T> get(HttpConfig config, String url, HttpResponse.BodyHandler<T> responseBodyHandler) throws FileNotFoundException {
+    public static <T> HttpResponse<T> get(HttpConfig config, String url, HttpResponse.BodyHandler<T> responseBodyHandler)  {
         return request(config, url, HttpMethod.GET, null, responseBodyHandler);
     }
 
@@ -167,7 +167,7 @@ public class NetworkUtils {
      * @return the completed HTTP response with a body of type {@code T}
      * @throws RuntimeException if the request fails or the thread is interrupted
      */
-    public static <T> HttpResponse<T> request(HttpConfig config, String url, HttpMethod method, @Nullable Object body, HttpResponse.BodyHandler<T> responseBodyHandler) throws FileNotFoundException {
+    public static <T> HttpResponse<T> request(HttpConfig config, String url, HttpMethod method, @Nullable Object body, HttpResponse.BodyHandler<T> responseBodyHandler)  {
         HttpRequest.Builder builder = HttpRequest.newBuilder().uri(URI.create(url)).timeout(config.connectTimeout());
         if (config.headers() != null) for (HttpHeader header : config.headers())
             builder.header(header.name, header.value);
