@@ -1,6 +1,6 @@
 
 Registries
-- created `Registry.create(String id)` method that uses the `defaultSupplier` to create a new instance.
+- created `Registry.create(String key, JSONObject value)` method that uses the `defaultSupplier` to create a new instance.
 
 Fabric
 - Fixed initialization
@@ -19,3 +19,6 @@ Paper Structure Assembler
 
 Bot
 - Updated JDA `5.0.1` -> `6.7.0`
+
+All Minecraft Modules
+- Created `MinecraftCoreModule` interface for internal Quipt modules for centralized Player management

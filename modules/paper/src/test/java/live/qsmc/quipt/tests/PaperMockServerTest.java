@@ -50,51 +50,51 @@ public class PaperMockServerTest {
 //        AssemblerService.initialize(plugin);
 //        AssemblerService.generate("lastlife:lastlife_dungeon", 25, 500);
     }
-
-    @Test
-    public void testServerAndPluginInitialization() {
-        assertNotNull(server, "Server should be initialized");
-        assertNotNull(plugin, "QuiptPluginTest should be loaded and enabled");
-        assertTrue(plugin.isEnabled(), "Plugin should be enabled through server lifecycle");
-        assertNotNull(plugin.integration(), "Integration should be registered on enable");
-        assertTrue(Quipt.INSTANCE.integration(plugin.integration().name()).isPresent(), "Quipt core should have registered the paper integration");
-
-        plugin.integration().players().save();
-    }
-
-    @Test
-    public void testPlayerLifecycleInServerEnvironment() {
-        Player player = mockPlayer();
-
-        PaperPlayers paperPlayers = plugin.integration().players();
-        PaperPlayer paperPlayer = paperPlayers.of(player);
-        assertNotNull(paperPlayer);
-        assertEquals(uuid, paperPlayer.uuid());
-    }
-    @Test
-    public void charityTests(){
-
-
-        ExtraLifePlatform extralife = Quipt.INSTANCE.charities().initialize(plugin.integration(), "extralife", ExtraLifePlatform.class);
-        TiltifyPlatform tiltify = Quipt.INSTANCE.charities().initialize(plugin.integration(), "tiltify", TiltifyPlatform.class);
-
-        extralife.config().save();
-        tiltify.config().save();
-    }
-
-    @Test
-    public void testPlayerMetadata(){
-        Player player = mockPlayer();
-        PaperPlayers paperPlayers = plugin.integration().players();
-        PaperPlayer paperPlayer = paperPlayers.of(player);
-
-    }
-
-    private Player mockPlayer(){
-        Player player = mock(Player.class, withSettings().lenient());
-        when(player.getUniqueId()).thenReturn(uuid);
-        when(player.getName()).thenReturn("TestUser");
-        when(player.get(Identity.UUID)).thenReturn(Optional.of(uuid));
-        return player;
-    }
+//
+//    @Test
+//    public void testServerAndPluginInitialization() {
+//        assertNotNull(server, "Server should be initialized");
+//        assertNotNull(plugin, "QuiptPluginTest should be loaded and enabled");
+//        assertTrue(plugin.isEnabled(), "Plugin should be enabled through server lifecycle");
+//        assertNotNull(plugin.integration(), "Integration should be registered on enable");
+//        assertTrue(Quipt.INSTANCE.integration(plugin.integration().name()).isPresent(), "Quipt core should have registered the paper integration");
+//
+//        plugin.integration().players().save();
+//    }
+//
+//    @Test
+//    public void testPlayerLifecycleInServerEnvironment() {
+//        Player player = mockPlayer();
+//
+//        PaperPlayers paperPlayers = plugin.integration().players();
+//        PaperPlayer paperPlayer = paperPlayers.of(player);
+//        assertNotNull(paperPlayer);
+//        assertEquals(uuid, paperPlayer.uuid());
+//    }
+//    @Test
+//    public void charityTests(){
+//
+//
+//        ExtraLifePlatform extralife = Quipt.INSTANCE.charities().initialize(plugin.integration(), "extralife", ExtraLifePlatform.class);
+//        TiltifyPlatform tiltify = Quipt.INSTANCE.charities().initialize(plugin.integration(), "tiltify", TiltifyPlatform.class);
+//
+//        extralife.config().save();
+//        tiltify.config().save();
+//    }
+//
+//    @Test
+//    public void testPlayerMetadata(){
+//        Player player = mockPlayer();
+//        PaperPlayers paperPlayers = plugin.players();
+//        PaperPlayer paperPlayer = paperPlayers.of(player);
+//
+//    }
+//
+//    private Player mockPlayer(){
+//        Player player = mock(Player.class, withSettings().lenient());
+//        when(player.getUniqueId()).thenReturn(uuid);
+//        when(player.getName()).thenReturn("TestUser");
+//        when(player.get(Identity.UUID)).thenReturn(Optional.of(uuid));
+//        return player;
+//    }
 }

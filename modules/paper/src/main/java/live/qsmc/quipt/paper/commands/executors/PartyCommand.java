@@ -20,7 +20,7 @@ import java.util.List;
 
 public class PartyCommand extends PaperCommandExecutor {
 
-    public PartyCommand(QuiptPlugin plugin) {
+    public PartyCommand(QuiptPaper plugin) {
         super(plugin, "party");
     }
 
@@ -37,9 +37,9 @@ public class PartyCommand extends PaperCommandExecutor {
                             return logError(context, "You do not have permission to use this command.");
                         String partyName = StringArgumentType.getString(context, "partyName");
                         
-                        if (plugin().integration().parties().get(partyName) != null)
+                        if (QuiptPaper.instance().parties().get(partyName) != null)
                             return logError(context, "A party with that name already exists.");
-                        plugin().integration().parties().create(partyName);
+                        QuiptPaper.instance().parties().create(partyName);
                         context.getSource().getSender().sendMessage(MessageUtils.get("quipt.party.create", partyName));
                         return Command.SINGLE_SUCCESS;
                     })))
@@ -50,8 +50,8 @@ public class PartyCommand extends PaperCommandExecutor {
                         return logError(context, "You do not have permission to use this command.");
                     if (!(context.getSource().getSender() instanceof Player target))
                         return logError(context, "Only players can leave parties.");
-                    PaperPlayer paperPlayer = QuiptPaper.instance().integration().players().of(target);
-                    Party party = plugin().integration().parties().get(paperPlayer).orElse(null);
+                    PaperPlayer paperPlayer = QuiptPaper.instance().players().of(target);
+                    Party party = QuiptPaper.instance().parties().get(paperPlayer).orElse(null);
                     if (party == null)
                         return logError(context, "You are not in a party.");
                     party.leave(paperPlayer);
@@ -70,9 +70,9 @@ public class PartyCommand extends PaperCommandExecutor {
                         PlayerSelectorArgumentResolver targetResolver = context.getArgument("target", PlayerSelectorArgumentResolver.class);
                         List<Player> targets = targetResolver.resolve(context.getSource());
                         for (Player target : targets) {
-                            PaperPlayer paperTarget = QuiptPaper.instance().integration().players().of(target);
+                            PaperPlayer paperTarget = QuiptPaper.instance().players().of(target);
 
-                            Party party = plugin().integration().parties().get(paperTarget).orElse(null);
+                            Party party = QuiptPaper.instance().parties().get(paperTarget).orElse(null);
                             if (party == null) {
                                 logError(context, target.getName() + " is not in a party.");
                                 continue;
@@ -93,7 +93,7 @@ public class PartyCommand extends PaperCommandExecutor {
                             return logError(context, "Only players can join parties.");
                         try {
                             Party party = context.getArgument("partyName", Party.class);
-                            party.join(QuiptPaper.instance().integration().players().of(target));
+                            party.join(QuiptPaper.instance().players().of(target));
                         } catch (NullPointerException e) {
                             return logError(context, "Party not found.");
                         }
@@ -111,7 +111,7 @@ public class PartyCommand extends PaperCommandExecutor {
                             List<Player> targets = targetResolver.resolve(context.getSource());
                             for (Player target : targets) {
                                 context.getSource().getSender().sendMessage(MessageUtils.get("quipt.party.join.other", target.getName(), party.id()));
-                                party.join(QuiptPaper.instance().integration().players().of(target));
+                                party.join(QuiptPaper.instance().players().of(target));
                             }
                             return Command.SINGLE_SUCCESS;
                         }))))
@@ -124,7 +124,7 @@ public class PartyCommand extends PaperCommandExecutor {
                             return logError(context, "You do not have permission to use this command.");
                         try {
                             Party party = context.getArgument("partyName", Party.class);
-                            plugin().integration().parties().remove(party);
+                            QuiptPaper.instance().parties().remove(party);
                             context.getSource().getSender().sendMessage(MessageUtils.get("quipt.party.remove", party.id()));
                             return Command.SINGLE_SUCCESS;
                         } catch (NullPointerException e) {

@@ -1,13 +1,9 @@
 package live.qsmc.quipt.paper;
 
-import live.qsmc.quipt.core.QuiptIntegration;
 import live.qsmc.quipt.core.data.Metadata;
 import live.qsmc.quipt.core.Quipt;
 import live.qsmc.quipt.minecraft.MinecraftIntegration;
-import live.qsmc.quipt.paper.api.players.PaperPlayer;
-import live.qsmc.quipt.paper.api.players.PaperPlayers;
 import org.bukkit.NamespacedKey;
-import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.json.JSONObject;
 
@@ -51,11 +47,11 @@ public abstract class QuiptPlugin extends JavaPlugin {
 
 
 
-    public static abstract class PaperIntegration extends MinecraftIntegration<JavaPlugin, NamespacedKey, PaperPlayers, Player, PaperPlayer> {
+    public static abstract class PaperIntegration extends MinecraftIntegration<JavaPlugin, NamespacedKey> {
 
 
         public PaperIntegration(Metadata metadata, JavaPlugin instance) {
-            super(metadata, instance, PaperPlayers::new);
+            super(metadata, instance);
         }
 
         public JavaPlugin plugin() {

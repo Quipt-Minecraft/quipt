@@ -7,6 +7,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import live.qsmc.quipt.minecraft.events.party.Party;
+import live.qsmc.quipt.paper.QuiptPaper;
 import live.qsmc.quipt.paper.QuiptPlugin;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import org.bukkit.permissions.Permission;
@@ -22,7 +23,7 @@ public class PartyArgumentType extends CustomArgumentConverter<@NotNull Party, @
 
     @Override
     public @NotNull Party convert(@NotNull String s) {
-        return integration().parties().get(s);
+        return QuiptPaper.instance().parties().get(s);
     }
 
     @Override
@@ -34,9 +35,9 @@ public class PartyArgumentType extends CustomArgumentConverter<@NotNull Party, @
     public <S> @NotNull CompletableFuture<Suggestions> listSuggestions(@NotNull CommandContext<S> context, @NotNull SuggestionsBuilder builder) {
 
         String input = builder.getInput().substring(builder.getStart());
-        String[] values = new String[integration().parties().parties.size()];
+        String[] values = new String[QuiptPaper.instance().parties().parties.size()];
         int i = 0;
-        for (Party party : integration().parties().parties.values()) {
+        for (Party party : QuiptPaper.instance().parties().parties.values()) {
             values[i] = party.id();
             i=i+1;
         }

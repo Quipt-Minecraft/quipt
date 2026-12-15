@@ -1,11 +1,9 @@
 package live.qsmc.quipt.minecraft.commands.executors;
 
-import com.google.gson.JsonObject;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import live.qsmc.quipt.core.Quipt;
 import live.qsmc.quipt.core.QuiptIntegration;
-import live.qsmc.quipt.core.config.Config;
 import live.qsmc.quipt.core.config.files.QuiptConfig;
 import live.qsmc.quipt.core.data.JsonSerializable;
 import live.qsmc.quipt.core.data.annotations.Nullable;
@@ -34,7 +32,6 @@ import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
@@ -57,7 +54,7 @@ public class QuiptCommand<S, P> extends CommonCommand<S, P> {
     private final Map<String, Map<String, Map<String, Map<String, List<VersionData>>>>> versions = new HashMap<>();
 
     @SuppressWarnings("unchecked")
-    public QuiptCommand(Command<S, P> command, MinecraftIntegration<?,?,?,?,?> integration) {
+    public QuiptCommand(Command<S, P> command, MinecraftIntegration<?,?> integration) {
         super(command, integration);
         SUB_COMMANDS = Registries.register(String.valueOf(integration.identifier("quipt_sub_commands")), (k,v) -> null);
         register("list", ListSubCommand.class);

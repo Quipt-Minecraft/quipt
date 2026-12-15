@@ -19,10 +19,10 @@ import static net.kyori.adventure.text.Component.text;
 
 public abstract class CommandData<S> {
 
-    private final MinecraftIntegration<?,?,?,?,?> integration;
+    private final MinecraftIntegration<?,?> integration;
     private final String cmd;
 
-    public CommandData(MinecraftIntegration<?,?,?,?,?> integration, String cmd) {
+    public CommandData(MinecraftIntegration<?,?> integration, String cmd) {
         this.integration = integration;
         this.cmd = cmd;
     }

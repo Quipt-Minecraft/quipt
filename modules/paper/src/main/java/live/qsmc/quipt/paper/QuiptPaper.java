@@ -3,11 +3,16 @@ package live.qsmc.quipt.paper;
 import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import live.qsmc.quipt.core.Quipt;
+import live.qsmc.quipt.core.config.factories.ConfigStringFactory;
+import live.qsmc.quipt.core.config.factories.GenericFactory;
 import live.qsmc.quipt.core.data.annotations.Nullable;
 import live.qsmc.quipt.core.data.registries.Registries;
+import live.qsmc.quipt.minecraft.MinecraftCoreModule;
 import live.qsmc.quipt.minecraft.commands.executors.QuiptCommand;
 import live.qsmc.quipt.minecraft.commands.executors.WebhookCommand;
+import live.qsmc.quipt.minecraft.config.files.PartyConfig;
 import live.qsmc.quipt.minecraft.config.files.ResourceConfig;
+import live.qsmc.quipt.minecraft.events.party.Party;
 import live.qsmc.quipt.minecraft.server.ResourcePackHandler;
 import live.qsmc.quipt.minecraft.utils.chat.MessageUtils;
 import live.qsmc.quipt.paper.api.players.PaperPlayers;
@@ -18,14 +23,20 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Registry;
 import org.bukkit.inventory.ItemType;
 
+import java.util.function.Supplier;
+
 import static net.kyori.adventure.text.Component.text;
 
-public class QuiptPaper extends QuiptPlugin {
+public class QuiptPaper extends QuiptPlugin implements MinecraftCoreModule<QuiptPlugin.PaperIntegration, PaperPlayers> {
 
 
     private ResourcePackHandler packHandler = null;
 
     private static QuiptPaper instance = null;
+
+    private PaperPlayers players = null;
+    private final Supplier<PaperPlayers> playerManager = PaperPlayers::new;
+    private PartyConfig parties = null;
 
     @Nullable
     public static QuiptPaper instance() {
@@ -119,7 +130,7 @@ public class QuiptPaper extends QuiptPlugin {
 
         integration().logger().log("Paper", "QuiptPaper for Paper enabled!");
 
-        integration().parties();
+        parties();
     }
 
     @Override
@@ -144,6 +155,25 @@ public class QuiptPaper extends QuiptPlugin {
 //            packHandler.setUrl(resourceConfig.repo_url);
         }
         return packHandler;
+    }
+
+    public PaperPlayers players() {
+        if (players == null) {
+            integration().logger().log("Players", "Initializing players...");
+            players = playerManager.get();
+        }
+        return players;
+    }
+
+    public PartyConfig parties(){
+        if(parties == null){
+            integration().logger().log("Parties", "Initializing Party Handler...");
+            players();
+            integration().configs().factory(new ConfigStringFactory());
+            integration().configs().factory(new GenericFactory<>(Party.class));
+            parties = integration().configs().register(PartyConfig.class);
+        }
+        return parties;
     }
 
 }

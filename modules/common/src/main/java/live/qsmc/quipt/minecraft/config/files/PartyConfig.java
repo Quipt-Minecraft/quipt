@@ -6,6 +6,7 @@ import live.qsmc.quipt.core.config.ConfigTemplate;
 import live.qsmc.quipt.core.config.ConfigValue;
 import live.qsmc.quipt.core.config.objects.ConfigMap;
 import live.qsmc.quipt.core.config.objects.ConfigString;
+import live.qsmc.quipt.minecraft.MinecraftCoreModule;
 import live.qsmc.quipt.minecraft.api.MinecraftPlayer;
 import live.qsmc.quipt.minecraft.events.party.Party;
 import net.kyori.adventure.audience.Audience;
@@ -41,27 +42,30 @@ public class PartyConfig extends Config {
 
     }
 
-    public Party create(String name){
-        if(parties.contains(name)) return get(name);
+    public Party create(String name) {
+        if (parties.contains(name)) return get(name);
         JSONObject partyData = new JSONObject();
         partyData.put("id", name);
         partyData.put("members", new JSONObject());
-        Party party = new Party(integration(), partyData);
-        parties.put(party);
-        save();
-        return party;
+        if (integration() instanceof MinecraftCoreModule<?, ?> mcModule) {
+            Party party = new Party(mcModule, partyData);
+            parties.put(party);
+            save();
+            return party;
+        }
+        return null;
     }
 
-    public Party get(String name){
-        if(!parties.contains(name)) return null;
+    public Party get(String name) {
+        if (!parties.contains(name)) return null;
         return parties.get(name);
     }
 
-    public Optional<Party> get(MinecraftPlayer<?> player){
+    public Optional<Party> get(MinecraftPlayer<?> player) {
         ConfigString packet = new ConfigString(integration(), player.uuid().toString(), player.getName());
 
-        for(Party party : parties.values()){
-            if(party.members().contains(packet)){
+        for (Party party : parties.values()) {
+            if (party.members().contains(packet)) {
                 return Optional.of(party);
             }
         }
