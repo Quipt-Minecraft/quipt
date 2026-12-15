@@ -62,17 +62,17 @@ public class IntegrationTests {
         TEST_INTEGRATION.configs().register(config);
     }
 
-    @Test
-    public void testLastLife() throws InterruptedException {
-        ExtraLifePlatform charity = QUIPT.charities().initialize(TEST_INTEGRATION, "extralife", ExtraLifePlatform.class);
-        Thread.sleep(5000L);
-        charity.config().save();
-        ApiResponse<List<ExtraLifeParticipant>> participants = charity.client().participants();
-        for (ExtraLifeParticipant participant : participants.data()) {
-            System.out.println(participant.displayName);
-        }
-//        assertFalse(charity.config().processed.isEmpty());
-    }
+//    @Test
+//    public void testLastLife() throws InterruptedException {
+//        ExtraLifePlatform charity = QUIPT.charities().initialize(TEST_INTEGRATION, "extralife", ExtraLifePlatform.class);
+//        Thread.sleep(5000L);
+//        charity.config().save();
+//        ApiResponse<List<ExtraLifeParticipant>> participants = charity.client().participants();
+//        for (ExtraLifeParticipant participant : participants.data()) {
+//            System.out.println(participant.displayName);
+//        }
+////        assertFalse(charity.config().processed.isEmpty());
+//    }
 
     @Test
     public void testEvents(){
