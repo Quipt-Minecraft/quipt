@@ -19,7 +19,7 @@ public class Party extends ConfigObject {
 
     private ConfigMap<ConfigString> members;
 
-    public Party(MinecraftCoreModule module, JSONObject json) {
+    public Party(MinecraftCoreModule<?,?> module, JSONObject json) {
         this(module.integration());
         this.fromJson(json);
     }

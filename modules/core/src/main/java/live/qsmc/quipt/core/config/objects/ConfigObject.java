@@ -5,6 +5,8 @@ import live.qsmc.quipt.core.data.JsonSerializable;
 import org.json.JSONObject;
 
 import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.ParameterizedType;
+import java.lang.reflect.Type;
 
 public class ConfigObject implements JsonSerializable {
 
@@ -39,7 +41,16 @@ public class ConfigObject implements JsonSerializable {
 
 
     public interface Factory<T extends ConfigObject> {
-        String getClassName();
+        default String getClassName(){
+            for (Type type : getClass().getGenericInterfaces()) {
+                if (type instanceof ParameterizedType p
+                        && p.getRawType() == Factory.class
+                        && p.getActualTypeArguments()[0] instanceof Class<?> c) {
+                    return c.getName();
+                }
+            }
+            return getClass().getName();
+        }
         default T createFromJson(QuiptIntegration integration, JSONObject json){
             try {
                 T instance = (T) Class.forName(getClassName()).getDeclaredConstructor(QuiptIntegration.class).newInstance(integration);
