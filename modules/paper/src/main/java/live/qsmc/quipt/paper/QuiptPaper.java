@@ -10,6 +10,7 @@ import live.qsmc.quipt.core.data.registries.Registries;
 import live.qsmc.quipt.minecraft.MinecraftCoreModule;
 import live.qsmc.quipt.minecraft.commands.executors.QuiptCommand;
 import live.qsmc.quipt.minecraft.commands.executors.WebhookCommand;
+import live.qsmc.quipt.minecraft.config.factories.PartyFactory;
 import live.qsmc.quipt.minecraft.config.files.PartyConfig;
 import live.qsmc.quipt.minecraft.config.files.ResourceConfig;
 import live.qsmc.quipt.minecraft.events.party.Party;
@@ -170,7 +171,7 @@ public class QuiptPaper extends QuiptPlugin implements MinecraftCoreModule<Quipt
             integration().logger().log("Parties", "Initializing Party Handler...");
             players();
             integration().configs().factory(new ConfigStringFactory());
-            integration().configs().factory(new GenericFactory<>(Party.class));
+            integration().configs().factory(new PartyFactory());
             parties = integration().configs().register(PartyConfig.class);
         }
         return parties;
