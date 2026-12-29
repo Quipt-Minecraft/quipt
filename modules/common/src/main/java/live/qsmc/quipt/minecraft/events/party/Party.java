@@ -45,17 +45,16 @@ public class Party extends ConfigObject {
         ConfigString packet = new ConfigString(integration(),
                 player.uuid().toString(),
                 player.getName());
-        if(!(integration() instanceof MinecraftCoreModule<?,?> module))
-            throw new IllegalStateException("Integration is not a MinecraftCoreModule");
+        if(integration instanceof MinecraftIntegration<?, ?> mi && mi.instance() instanceof MinecraftCoreModule<?, ?> mc){
+            PartyConfig config = mc.parties();
+            Optional<Party> previousParty = config.get(player);
+            previousParty.ifPresent(party -> party.leave(player));
 
-        PartyConfig config = module.parties();
-        Optional<Party> previousParty = config.get(player);
-        previousParty.ifPresent(party -> party.leave(player));
-
-        members.put(packet);
-        config.save();
-        Component text = MessageUtils.get("quipt.party.join", this.id);
-        player.sendMessage(text);
+            members.put(packet);
+            config.save();
+            Component text = MessageUtils.get("quipt.party.join", this.id);
+            player.sendMessage(text);
+        }
     }
 
     public void leave(MinecraftPlayer<?> player) {

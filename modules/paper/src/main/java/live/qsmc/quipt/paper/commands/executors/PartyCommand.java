@@ -39,7 +39,10 @@ public class PartyCommand extends PaperCommandExecutor {
                         
                         if (QuiptPaper.instance().parties().get(partyName) != null)
                             return logError(context, "A party with that name already exists.");
-                        QuiptPaper.instance().parties().create(partyName);
+                        Party party = QuiptPaper.instance().parties().create(partyName);
+                        if(party == null){
+                            return logError(context, "Failed to create party.");
+                        }
                         context.getSource().getSender().sendMessage(MessageUtils.get("quipt.party.create", partyName));
                         return Command.SINGLE_SUCCESS;
                     })))

@@ -7,6 +7,7 @@ import live.qsmc.quipt.core.config.ConfigValue;
 import live.qsmc.quipt.core.config.objects.ConfigMap;
 import live.qsmc.quipt.core.config.objects.ConfigString;
 import live.qsmc.quipt.minecraft.MinecraftCoreModule;
+import live.qsmc.quipt.minecraft.MinecraftIntegration;
 import live.qsmc.quipt.minecraft.api.MinecraftPlayer;
 import live.qsmc.quipt.minecraft.events.party.Party;
 import net.kyori.adventure.audience.Audience;
@@ -47,8 +48,9 @@ public class PartyConfig extends Config {
         JSONObject partyData = new JSONObject();
         partyData.put("id", name);
         partyData.put("members", new JSONObject());
-        if (integration() instanceof MinecraftCoreModule<?, ?> mcModule) {
-            Party party = new Party(mcModule, partyData);
+        QuiptIntegration integration = integration();
+        if (integration instanceof MinecraftIntegration<?,?> mi && mi.instance() instanceof MinecraftCoreModule<?,?> m){
+            Party party = new Party(m, partyData);
             parties.put(party);
             save();
             return party;
