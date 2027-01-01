@@ -19,7 +19,7 @@ public class Party extends ConfigObject {
 
     private ConfigMap<ConfigString> members;
 
-    public Party(MinecraftCoreModule<?,?> module, JSONObject json) {
+    public Party(MinecraftCoreModule<?, ?> module, JSONObject json) {
         this(module.integration());
         this.fromJson(json);
     }
@@ -45,7 +45,7 @@ public class Party extends ConfigObject {
         ConfigString packet = new ConfigString(integration(),
                 player.uuid().toString(),
                 player.getName());
-        if(integration instanceof MinecraftIntegration<?, ?> mi && mi.instance() instanceof MinecraftCoreModule<?, ?> mc){
+        if (integration instanceof MinecraftIntegration<?, ?> mi && mi.instance() instanceof MinecraftCoreModule<?, ?> mc) {
             PartyConfig config = mc.parties();
             Optional<Party> previousParty = config.get(player);
             previousParty.ifPresent(party -> party.leave(player));
@@ -58,14 +58,15 @@ public class Party extends ConfigObject {
     }
 
     public void leave(MinecraftPlayer<?> player) {
-        if(!(integration() instanceof MinecraftCoreModule<?,?> module))
-            throw new IllegalStateException("Integration is not a MinecraftCoreModule");
-        ConfigString packet = new ConfigString(integration(), player.uuid().toString(), player.getName());
+        if (integration instanceof MinecraftIntegration<?, ?> mi && mi.instance() instanceof MinecraftCoreModule<?, ?> mc) {
+            ConfigString packet = new ConfigString(integration(), player.uuid().toString(), player.getName());
 
-        members.remove(packet);
-        module.parties().save();
-        player.sendMessage(MessageUtils.get("quipt.party.leave", this.id));
-
+            members.remove(packet);
+            mc.parties().save();
+            player.sendMessage(MessageUtils.get("quipt.party.leave", this.id));
+            return;
+        }
+        throw new IllegalStateException("Integration is not a MinecraftCoreModule");
     }
 
     @Override
