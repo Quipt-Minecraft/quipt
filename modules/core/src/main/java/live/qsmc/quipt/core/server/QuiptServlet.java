@@ -36,6 +36,31 @@ public abstract class QuiptServlet extends HttpServlet {
         return server;
     }
 
+    public Object get(HttpServletRequest request){
+        return get(request, "text/html");
+    }
+    public abstract Object get(HttpServletRequest request, String responseType);
+
+    public  Object post(HttpServletRequest request){
+        return post(request, "text/html");
+    }
+    public abstract Object post(HttpServletRequest request, String responseType);
+
+    public Object put(HttpServletRequest request){
+        return put(request, "text/html");
+    }
+    public abstract Object put(HttpServletRequest request, String responseType);
+
+    public  Object delete(HttpServletRequest request){
+        return delete(request, "text/html");
+    }
+    public abstract Object delete(HttpServletRequest request, String responseType);
+
+    public  Object patch(HttpServletRequest request){
+        return patch(request, "text/html");
+    }
+    public abstract Object patch(HttpServletRequest request, String responseType);
+
     /**
      * Handles HTTP GET requests.
      *
@@ -46,7 +71,7 @@ public abstract class QuiptServlet extends HttpServlet {
      */
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        super.doGet(req, resp);
+        resp.getWriter().write(get(req).toString());
     }
 
     /**
@@ -59,7 +84,7 @@ public abstract class QuiptServlet extends HttpServlet {
      */
     @Override
     protected void doDelete(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        super.doDelete(req, resp);
+        resp.getWriter().write(delete(req).toString());
     }
 
     /**
