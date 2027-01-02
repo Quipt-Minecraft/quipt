@@ -331,8 +331,8 @@ public class QuiptCommand<S, P> extends CommonCommand<S, P> {
         File file = new File(type + "_dump-" + System.currentTimeMillis() + ".json");
         try {
             Files.writeString(file.toPath(), data.toString(4), StandardOpenOption.CREATE_NEW);
-            NetworkUtils.upload(HttpConfig.defaults(HttpHeaders.AUTHORIZATION_BEARER(config.access_token)), config.api_url + "/files/upload?path=" + path, file);
-        } catch (IOException | InterruptedException e) {
+            HttpResponse<String> response = NetworkUtils.upload(HttpConfig.defaults(HttpHeaders.AUTHORIZATION_BEARER(config.access_token)), config.api_url + "/files/upload?path=" + path, file);
+        } catch (IOException e) {
             throw new RuntimeException(e);
         }
 

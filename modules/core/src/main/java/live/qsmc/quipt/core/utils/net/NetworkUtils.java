@@ -89,7 +89,7 @@ public class NetworkUtils {
      * @return the completed HTTP response with a String body
      * @throws RuntimeException if the request fails or is interrupted
      */
-    public static HttpResponse<String> patch(HttpConfig config, String url, @Nullable JSONObject body) throws FileNotFoundException {
+    public static HttpResponse<String> patch(HttpConfig config, String url, @Nullable JSONObject body) {
         return patch(config, url, body, HttpResponse.BodyHandlers.ofString());
     }
 
@@ -108,7 +108,7 @@ public class NetworkUtils {
      * @return the completed HTTP response with a body of type {@code T}
      * @throws RuntimeException if the request fails or is interrupted
      */
-    public static <T> HttpResponse<T> patch(HttpConfig config, String url, @Nullable JSONObject body, HttpResponse.BodyHandler<T> responseBodyHandler) throws FileNotFoundException {
+    public static <T> HttpResponse<T> patch(HttpConfig config, String url, @Nullable JSONObject body, HttpResponse.BodyHandler<T> responseBodyHandler) {
         return request(config, url, HttpMethod.PATCH, body, responseBodyHandler);
     }
 
@@ -125,7 +125,7 @@ public class NetworkUtils {
      * @return the completed HTTP response with a String body
      * @throws RuntimeException if the request fails or is interrupted
      */
-    public static HttpResponse<String> post(HttpConfig config, String url, @Nullable JSONObject body) throws FileNotFoundException {
+    public static HttpResponse<String> post(HttpConfig config, String url, @Nullable JSONObject body) {
         return post(config, url, body, HttpResponse.BodyHandlers.ofString());
     }
 
@@ -144,7 +144,7 @@ public class NetworkUtils {
      * @return the completed HTTP response with a body of type {@code T}
      * @throws RuntimeException if the request fails or is interrupted
      */
-    public static <T> HttpResponse<T> post(HttpConfig config, String url, @Nullable JSONObject body, HttpResponse.BodyHandler<T> responseBodyHandler) throws FileNotFoundException {
+    public static <T> HttpResponse<T> post(HttpConfig config, String url, @Nullable JSONObject body, HttpResponse.BodyHandler<T> responseBodyHandler) {
         return request(config, url, HttpMethod.POST, body, responseBodyHandler);
     }
 
@@ -207,7 +207,7 @@ public class NetworkUtils {
         }
     }
 
-    public static HttpResponse<String> upload(HttpConfig config, String url, File file) throws IOException, InterruptedException {
+    public static HttpResponse<String> upload(HttpConfig config, String url, File file) {
         return request(config, url, HttpMethod.POST, file, HttpResponse.BodyHandlers.ofString());
     }
 
