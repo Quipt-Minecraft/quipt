@@ -222,6 +222,31 @@ public class ResourcePackHandler extends QuiptServlet {
     }
 
     @Override
+    public Object get(HttpServletRequest request, String responseType) {
+        return null;
+    }
+
+    @Override
+    public Object post(HttpServletRequest request, String responseType) {
+        return null;
+    }
+
+    @Override
+    public Object put(HttpServletRequest request, String responseType) {
+        return null;
+    }
+
+    @Override
+    public Object delete(HttpServletRequest request, String responseType) {
+        return null;
+    }
+
+    @Override
+    public Object patch(HttpServletRequest request, String responseType) {
+        return null;
+    }
+
+    @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws IOException {
 
         String uri = req.getRequestURI().toLowerCase();
